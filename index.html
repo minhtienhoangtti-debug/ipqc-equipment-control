@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPQC Equipment & PM Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans" x-data="app()" x-init="init()">
+
+  <header class="bg-blue-900 text-white shadow sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="font-bold text-lg">TTI IPQC - Quản Lý Thiết Bị & Kiểm Soát PM</h1>
+        <p class="text-xs text-blue-200">Đồng bộ SharePoint: IPQC equipment list control.xlsm</p>
+      </div>
+      <div class="bg-blue-800 px-3 py-1.5 rounded-lg text-xs border border-blue-700">
+        Ngày: <strong x-text="meta.today"></strong> | Ca hiện tại:
+        <span class="px-2 py-0.5 rounded font-bold"
+              :class="meta.currentShift === 'Day' ? 'bg-amber-400 text-slate-900' : 'bg-indigo-500 text-white'"
+              x-text="meta.currentShift === 'Day' ? 'CA NGÀY (Day)' : 'CA ĐÊM (Night)'"></span>
+      </div>
+    </div>
+
+    <nav class="bg-blue-950/70 px-4 flex overflow-x-auto gap-1 text-sm">
+      <button @click="tab='dashboard'" :class="tab==='dashboard'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-4 py-2 rounded-t-lg whitespace-nowrap">
+        1. Danh Sách & Highlight PM (<span x-text="pendingCount"></span>)
+      </button>
+      <button @click="tab='loan'" :class="tab==='loan'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-4 py-2 rounded-t-lg whitespace-nowrap">
+        2. Sổ Mượn / Trả (<span x-text="activeLoanCount"></span>)
+      </button>
+      <button @click="tab='history'" :class="tab==='history'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-4 py-2 rounded-t-lg whitespace-nowrap">
+        3. Lịch Sử PM & Ảnh Bằng Chứng
+      </button>
+      <button @click="tab='add'" :class="tab==='add'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-4 py-2 rounded-t-lg whitespace-nowrap">
+        + Nhập Thiết Bị Mới
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5">
+    <!-- Highlight Cảnh Báo Trong Ca -->
+    <div x-show="pendingCount > 0" class="mb-5 bg-red-50 border-l-4 border-red-600 p-4 rounded-r-lg shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-red-800 font-bold">⚠️ HIGHLIGHT CA <span x-text="meta.currentShift.toUpperCase()"></span>: Còn <span class="underline text-lg" x-text="pendingCount"></span> thiết bị chưa PM!</div>
+        <div class="text-xs text-red-700 mt-1">Thiết bị PM Daily bắt buộc kiểm tra 2 lần/ngày (Ca Ngày & Ca Đêm). Bắt buộc chụp hình đính kèm khi xác nhận (kể cả Pass hay Fail).</div>
+      </div>
+      <button @click="filterPending = !filterPending" class="px-3 py-1.5 rounded bg-red-600 text-white text-xs font-bold">
+        <span x-text="filterPending ? 'Hiện tất cả' : 'Chỉ lọc thiết bị chưa PM'"></span>
+      </button>
+    </div>
+
+    <!-- TAB 1: DANH SÁCH THIẾT BỊ -->
+    <section x-show="tab==='dashboard'">
+      <input type="text" x-model="search" placeholder="Tìm mã thiết bị (FC-IPQC-...), tên máy..." class="w-full md:w-96 px-4 py-2 mb-4 rounded-lg border bg-white text-sm" />
+      <div class="bg-white rounded-xl shadow overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-800 text-white text-xs uppercase">
+              <th class="p-3">Mã Thiết Bị</th>
+              <th class="p-3">Tên Thiết Bị & Phụ Kiện</th>
+              <th class="p-3">Tần Suất PM</th>
+              <th class="p-3">Highlight Trạng Thái PM Ca Này</th>
+              <th class="p-3">Hạn Calib</th>
+              <th class="p-3">Tình Trạng</th>
+              <th class="p-3 text-right">Thực Hiện PM</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y">
+            <template x-for="eq in filteredEquipments" :key="eq.Equipment_Code">
+              <tr :class="(eq.pending_daily || eq.pending_weekly || eq.pending_quarterly) ? 'bg-amber-50' : ''">
+                <td class="p-3 font-bold text-red-600 whitespace-nowrap" x-text="eq.Equipment_Code"></td>
+                <td class="p-3">
+                  <div class="font-semibold" x-text="eq.Equipment_Name"></div>
+                  <div class="text-xs text-slate-500">Asset: <span x-text="eq.Asset_No"></span> | PK: <span x-text="eq.Accessories || 'N/A'"></span></div>
+                </td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-semibold" x-text="eq.PM_Freq"></span></td>
+                <td class="p-3 space-y-1">
+                  <template x-if="String(eq.PM_Freq).includes('Daily')">
+                    <div>
+                      <span x-show="eq.pending_daily" class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white animate-pulse">● CHƯA PM DAILY (<span x-text="meta.currentShift"></span>)</span>
+                      <span x-show="!eq.pending_daily" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Đã PM Daily</span>
+                    </div>
+                  </template>
+                  <template x-if="String(eq.PM_Freq).includes('Weekly')">
+                    <div>
+                      <span x-show="eq.pending_weekly" class="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-500 text-white">● CẦN PM WEEKLY</span>
+                      <span x-show="!eq.pending_weekly" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Đã PM Weekly</span>
+                    </div>
+                  </template>
+                  <template x-if="String(eq.PM_Freq).includes('Quarterly')">
+                    <div>
+                      <span x-show="eq.pending_quarterly" class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-600 text-white">● CẦN PM QUARTERLY</span>
+                      <span x-show="!eq.pending_quarterly" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Đã PM Quarterly</span>
+                    </div>
+                  </template>
+                </td>
+                <td class="p-3 text-xs">
+                  <div x-text="eq.Calib_Due"></div>
+                  <span class="px-1.5 py-0.5 rounded font-semibold" :class="eq.calib_warning?'bg-red-100 text-red-700':'bg-green-100 text-green-700'" x-text="eq.calib_warning?'Sắp hết hạn':'Trong hạn'"></span>
+                </td>
+                <td class="p-3 text-xs">
+                  <span x-show="eq.is_loaned" class="px-2 py-1 rounded bg-yellow-200 text-yellow-900 font-bold" x-text="'Đang cho mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
+                  <span x-show="!eq.is_loaned" class="px-2 py-1 rounded font-bold" :class="eq.Status==='Pass'?'bg-green-100 text-green-800':'bg-red-600 text-white'" x-text="eq.Status==='Pass'?'OK':'FAIL'"></span>
+                </td>
+                <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                  <button x-show="String(eq.PM_Freq).includes('Daily')" @click="openPm(eq, 'Daily')" class="px-2.5 py-1 bg-blue-600 text-white rounded text-xs font-bold">Daily</button>
+                  <button x-show="String(eq.PM_Freq).includes('Weekly')" @click="openPm(eq, 'Weekly')" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-bold">Weekly</button>
+                  <button x-show="String(eq.PM_Freq).includes('Quarterly')" @click="openPm(eq, 'Quarterly')" class="px-2.5 py-1 bg-purple-600 text-white rounded text-xs font-bold">Quarterly</button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: MƯỢN / TRẢ THIẾT BỊ -->
+    <section x-show="tab==='loan'" class="space-y-5">
+      <div class="bg-white p-5 rounded-xl shadow">
+        <h2 class="font-bold text-base text-blue-900 mb-3">Phiếu Cho Bộ Phận Khác Mượn Thiết Bị IPQC</h2>
+        <form @submit.prevent="submitBorrow" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <select x-model="loanForm.equipment_code" required class="border rounded p-2">
+            <option value="">-- Chọn thiết bị sẵn sàng --</option>
+            <template x-for="eq in equipments.filter(e => !e.is_loaned && e.Status==='Pass')" :key="eq.Equipment_Code">
+              <option :value="eq.Equipment_Code" x-text="eq.Equipment_Code + ' - ' + eq.Equipment_Name"></option>
+            </template>
+          </select>
+          <input type="text" x-model="loanForm.borrower_name" required placeholder="Tên người mượn *" class="border rounded p-2" />
+          <select x-model="loanForm.borrower_dept" class="border rounded p-2">
+            <option value="QM">QM</option><option value="ME">ME</option><option value="PIE">PIE</option>
+            <option value="PE">PE</option><option value="SQE">SQE</option><option value="NPI">NPI</option><option value="MQA">MQA</option>
+          </select>
+          <input type="text" x-model="loanForm.phone_number" required placeholder="Số điện thoại / Ext *" class="border rounded p-2" />
+          <input type="text" x-model="loanForm.loan_confirmer" required placeholder="Người IPQC giao thiết bị *" class="border rounded p-2" />
+          <div>
+            <canvas id="signPad" class="border border-slate-400 rounded w-full h-20 bg-slate-50"></canvas>
+            <button type="button" @click="pad && pad.clear()" class="text-xs text-red-600 underline">Ký lại</button>
+          </div>
+          <div class="md:col-span-3 text-right">
+            <button type="submit" :disabled="loading" class="px-5 py-2 bg-blue-700 text-white font-bold rounded-lg">Xác Nhận Cho Mượn</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl shadow overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-800 text-white uppercase">
+              <th class="p-3">Ngày/Ca Mượn</th><th class="p-3">Thiết Bị</th><th class="p-3">Người Mượn (Dept)</th>
+              <th class="p-3">IPQC Giao</th><th class="p-3">Trạng Thái</th><th class="p-3 text-right">Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y">
+            <template x-for="l in loans" :key="l.Loan_ID">
+              <tr :class="l.Return_Status==='Đang mượn'?'bg-yellow-50':''">
+                <td class="p-3" x-text="l.Loan_Date + ' (' + l.Loan_Shift + ') ' + l.Loan_Time"></td>
+                <td class="p-3 font-bold" x-text="l.Equipment_Code + ' - ' + l.Equipment_Name"></td>
+                <td class="p-3" x-text="l.Borrower_Name + ' (' + l.Borrower_Dept + ') - ' + l.Phone"></td>
+                <td class="p-3" x-text="l.Loan_Confirmer"></td>
+                <td class="p-3 font-bold" x-text="l.Return_Status"></td>
+                <td class="p-3 text-right">
+                  <button x-show="l.Return_Status==='Đang mượn'" @click="returnLoan(l)" class="px-3 py-1 bg-emerald-600 text-white rounded font-bold">Xác Nhận Trả</button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: LỊCH SỬ PM -->
+    <section x-show="tab==='history'" class="bg-white rounded-xl shadow overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-800 text-white uppercase">
+            <th class="p-3">Ngày / Ca</th><th class="p-3">Mã Thiết Bị</th><th class="p-3">Loại PM</th>
+            <th class="p-3">Kết Quả</th><th class="p-3">Ghi Chú Lỗi</th><th class="p-3">Người Thực Hiện</th><th class="p-3">Ảnh Bằng Chứng</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          <template x-for="(h, i) in history" :key="i">
+            <tr>
+              <td class="p-3" x-text="h.Check_Date + ' (' + h.Shift + ')'"></td>
+              <td class="p-3 font-bold text-red-600" x-text="h.Equipment_Code"></td>
+              <td class="p-3" x-text="h.PM_Type"></td>
+              <td class="p-3 font-bold" :class="h.Final_Result==='Pass'?'text-emerald-600':'text-red-600'" x-text="h.Final_Result"></td>
+              <td class="p-3" x-text="h.Fail_Reason || '-'"></td>
+              <td class="p-3" x-text="h.Performed_By"></td>
+              <td class="p-3"><a :href="h.Evidence_Image_URL" target="_blank" class="text-blue-600 underline font-bold">Xem ảnh</a></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 4: THÊM THIẾT BỊ MỚI -->
+    <section x-show="tab==='add'" class="bg-white p-6 rounded-xl shadow max-w-2xl mx-auto">
+      <h2 class="font-bold text-base text-blue-900 mb-4">Nhập Thiết Bị Mới Vào Master List</h2>
+      <form @submit.prevent="submitNewEq" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+        <input type="text" x-model="newEq.equipment_code" required placeholder="Mã nhận dạng (VD: FC-IPQC-075) *" class="border rounded p-2" />
+        <input type="text" x-model="newEq.asset_no" placeholder="Mã tài sản (Asset No.)" class="border rounded p-2" />
+        <input type="text" x-model="newEq.equipment_name" required placeholder="Tên thiết bị *" class="border rounded p-2 md:col-span-2" />
+        <select x-model="newEq.pm_freq" class="border rounded p-2">
+          <option value="Daily/Weekly">Daily/Weekly</option><option value="Daily">Daily</option>
+          <option value="Weekly">Weekly</option><option value="Quarterly">Quarterly</option>
+        </select>
+        <select x-model="newEq.calib_by" class="border rounded p-2">
+          <option value="E">Hiệu chuẩn bên ngoài (E)</option><option value="I">Hiệu chuẩn nội bộ (I)</option>
+        </select>
+        <div><label class="text-xs">Ngày hiệu chuẩn:</label><input type="date" x-model="newEq.calib_date" required class="w-full border rounded p-2" /></div>
+        <div><label class="text-xs">Ngày hết hạn:</label><input type="date" x-model="newEq.calib_due_date" required class="w-full border rounded p-2" /></div>
+        <input type="text" x-model="newEq.registrator" required placeholder="Người đăng ký (VD: Eli) *" class="border rounded p-2" />
+        <input type="text" x-model="newEq.receiver" required placeholder="Người nhận (VD: Leon/Harvey) *" class="border rounded p-2" />
+        <input type="text" x-model="newEq.accessories" placeholder="Phụ kiện đi kèm" class="border rounded p-2 md:col-span-2" />
+        <button type="submit" :disabled="loading" class="md:col-span-2 py-2.5 bg-blue-700 text-white font-bold rounded-lg">Lưu & Đồng Bộ SharePoint</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- MODAL CHECKLIST PM -->
+  <div x-show="modal.open" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl max-w-xl w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base"><span class="text-blue-700" x-text="'PM ' + modal.type"></span>: <span x-text="modal.eq?.Equipment_Code + ' - ' + modal.eq?.Equipment_Name"></span></h3>
+        <button @click="modal.open=false" class="text-xl font-bold">&times;</button>
+      </div>
+      <form @submit.prevent="submitPm" class="space-y-3 text-sm">
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+          <template x-for="(item, idx) in modal.items" :key="idx">
+            <div class="p-2.5 border rounded bg-slate-50 flex justify-between items-center gap-2">
+              <div>
+                <div class="font-bold text-xs" x-text="item.Task_No + '. ' + item.Check_Item"></div>
+                <div class="text-[11px] text-slate-600" x-text="item.Standard"></div>
+              </div>
+              <div class="flex gap-1 shrink-0">
+                <button type="button" @click="item.result='Pass'" :class="item.result==='Pass'?'bg-emerald-600 text-white':'bg-white border'" class="px-2.5 py-1 rounded text-xs font-bold">Pass</button>
+                <button type="button" @click="item.result='Fail'" :class="item.result==='Fail'?'bg-red-600 text-white':'bg-white border'" class="px-2.5 py-1 rounded text-xs font-bold">Fail</button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div x-show="hasFail" class="p-2.5 bg-red-50 border border-red-300 rounded space-y-2">
+          <input type="text" x-model="modal.fail_reason" :required="hasFail" placeholder="Bắt buộc nhập lý do FAIL *" class="w-full border rounded p-1.5 text-xs" />
+          <input type="text" x-model="modal.corrective_action" :required="hasFail" placeholder="Hành động khắc phục *" class="w-full border rounded p-1.5 text-xs" />
+        </div>
+
+        <div class="p-2.5 bg-blue-50 border border-blue-200 rounded">
+          <label class="block text-xs font-bold text-blue-900 mb-1">📷 Chụp / Đính kèm hình ảnh thiết bị (Bắt buộc cho cả Pass & Fail) *</label>
+          <input type="file" id="pmPhoto" accept="image/*" capture="environment" required class="text-xs w-full" />
+        </div>
+
+        <input type="text" x-model="modal.performed_by" required placeholder="Tên KTV thực hiện PM *" class="w-full border rounded p-2" />
+        <div class="flex justify-end gap-2">
+          <button type="button" @click="modal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
+          <button type="submit" :disabled="loading" class="px-4 py-1.5 bg-blue-700 text-white font-bold rounded" x-text="loading?'Đang lưu...':'Xác Nhận & Gửi'"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // DÁN LINK WEB APP GOOGLE APPS SCRIPT VÀO ĐÂY:
+    const API_URL = "https://script.google.com/macros/s/AKfycbzgjVmTv6r3qFrtfqs6GnlygC4alEKjl9ZkgEmk7cKhOCA8cY2pfLHjissizdu4aNtR2w/exec";
+
+    function app() {
+      return {
+        tab: 'dashboard', search: '', filterPending: false, loading: false,
+        meta: { today: '', currentShift: 'Day' },
+        equipments: [], loans: [], history: [], pad: null,
+        modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '' },
+        loanForm: { equipment_code: '', borrower_name: '', borrower_dept: 'QM', phone_number: '', loan_confirmer: '' },
+        newEq: { equipment_code: '', asset_no: '', equipment_name: '', pm_freq: 'Daily/Weekly', calib_by: 'E', calib_date: '', calib_due_date: '', registrator: '', receiver: '', accessories: '' },
+
+        async init() {
+          await this.refresh();
+          this.$watch('tab', v => {
+            if (v === 'loan') setTimeout(() => {
+              const c = document.getElementById('signPad');
+              if (c && !this.pad) this.pad = new SignaturePad(c);
+            }, 100);
+          });
+        },
+        async refresh() {
+          const res = await fetch(`${API_URL}?action=dashboard`);
+          const data = await res.json();
+          this.meta = data.meta; this.equipments = data.equipments;
+          this.loans = data.loans; this.history = data.history;
+        },
+        get pendingCount() { return this.equipments.filter(e => e.pending_daily || e.pending_weekly || e.pending_quarterly).length; },
+        get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
+        get filteredEquipments() {
+          return this.equipments.filter(e => {
+            const m = (e.Equipment_Code + ' ' + e.Equipment_Name).toLowerCase().includes(this.search.toLowerCase());
+            const p = e.pending_daily || e.pending_weekly || e.pending_quarterly;
+            return m && (!this.filterPending || p);
+          });
+        },
+        get hasFail() { return this.modal.items.some(i => i.result === 'Fail'); },
+        async openPm(eq, type) {
+          const res = await fetch(`${API_URL}?action=checklist&code=${eq.Equipment_Code}&type=${type}`);
+          const data = await res.json();
+          this.modal = { open: true, eq, type, items: data.checklist.map(c => ({ ...c, result: 'Pass' })), fail_reason: '', corrective_action: '', performed_by: '' };
+        },
+        toBase64(file) {
+          return new Promise((resolve, reject) => {
+            const r = new FileReader(); r.readAsDataURL(file);
+            r.onload = () => resolve(r.result); r.onerror = reject;
+          });
+        },
+        async submitPm() {
+          const file = document.getElementById('pmPhoto').files[0];
+          if (!file) return alert("Bắt buộc đính kèm hình ảnh kiểm tra!");
+          this.loading = true;
+          try {
+            const base64 = await this.toBase64(file);
+            await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code,
+                pm_type: this.modal.type, final_result: this.hasFail ? 'Fail' : 'Pass',
+                fail_reason: this.modal.fail_reason, corrective_action: this.modal.corrective_action,
+                performed_by: this.modal.performed_by, checklist: this.modal.items, image_base64: base64
+              })
+            });
+            this.modal.open = false;
+            await this.refresh();
+            alert("Đã lưu PM và đồng bộ thành công!");
+          } finally { this.loading = false; }
+        },
+        async submitBorrow() {
+          if (!this.pad || this.pad.isEmpty()) return alert("Vui lòng ký tên!");
+          this.loading = true;
+          try {
+            const eq = this.equipments.find(e => e.Equipment_Code === this.loanForm.equipment_code);
+            await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'BORROW', ...this.loanForm,
+                equipment_name: eq ? eq.Equipment_Name : '',
+                signature_base64: this.pad.toDataURL()
+              })
+            });
+            this.pad.clear();
+            await this.refresh();
+            alert("Đã ghi nhận phiếu mượn!");
+          } finally { this.loading = false; }
+        },
+        async returnLoan(l) {
+          const returner = prompt("Tên người trả thiết bị:", l.Borrower_Name);
+          if (!returner) return;
+          const confirmer = prompt("Tên IPQC nhận lại thiết bị:");
+          if (!confirmer) return;
+          const ok = confirm("Thiết bị trả về bình thường (OK)?");
+          await fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'RETURN', loan_id: l.Loan_ID, returner_name: returner,
+              return_status: ok ? "Đã trả (OK)" : "Hư hỏng/Thiếu PK", return_confirmer: confirmer
+            })
+          });
+          await this.refresh();
+        },
+        async submitNewEq() {
+          this.loading = true;
+          try {
+            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'ADD_EQUIPMENT', ...this.newEq }) });
+            this.tab = 'dashboard';
+            await this.refresh();
+            alert("Đã thêm thiết bị mới!");
+          } finally { this.loading = false; }
+        }
+      };
+    }
+  </script>
+</body>
+</html>
