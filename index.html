@@ -120,7 +120,7 @@
       <!-- TAB 1: MASTER LIST & HIGHLIGHT PM -->
       <section x-show="tab==='dashboard'">
         <div class="flex flex-wrap gap-2 mb-3 items-center justify-between">
-          <input type="text" x-model="search" placeholder="Tìm mã thiết bị, tên máy, mã TS, người quản lý..." class="w-full md:w-96 px-3 py-2 rounded-lg border bg-white text-sm" />
+          <input type="text" x-model="search" placeholder="Tìm mã thiết bị, tên máy, mã TS, người quản lý, ghi chú..." class="w-full md:w-96 px-3 py-2 rounded-lg border bg-white text-sm" />
           <div class="text-xs text-slate-600">Tổng thiết bị: <strong x-text="equipments.length"></strong></div>
         </div>
 
@@ -136,7 +136,8 @@
                 <th class="p-3">Tần Suất PM</th>
                 <th class="p-3">Highlight Trạng Thái PM</th>
                 <th class="p-3">Hiệu Chuẩn (Calib)</th>
-                <th class="p-3">Phụ Kiện & Thư Viện Ảnh</th>
+                <th class="p-3">Phụ Kiện & Ảnh</th>
+                <th class="p-3">Ghi Chú</th>
                 <th class="p-3">Tình Trạng</th>
                 <th class="p-3 text-right">Thao Tác</th>
               </tr>
@@ -179,14 +180,26 @@
                     </template>
                   </td>
                   <td class="p-3 whitespace-nowrap">
-                    <div>Due: <strong x-text="formatDate(eq.Calib_Due)"></strong> (<span x-text="eq.Calib_By || 'E'"></span>)</div>
-                    <span class="px-1.5 py-0.5 rounded font-semibold" :class="eq.calib_warning?'bg-red-100 text-red-700':'bg-green-100 text-green-700'" x-text="eq.calib_warning?'Sắp hết hạn':'Trong hạn'"></span>
+                    <template x-if="eq.calib_state === 'none'">
+                      <span class="px-2 py-0.5 rounded font-semibold bg-slate-200 text-slate-700">Không hiệu chuẩn</span>
+                    </template>
+                    <template x-if="eq.calib_state !== 'none'">
+                      <div>
+                        <div>Due: <strong x-text="formatMonthYear(eq.Calib_Due)"></strong> (<span x-text="eq.Calib_By || 'E'"></span>)</div>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded font-bold"
+                              :class="eq.calib_state==='due' ? 'bg-red-600 text-white animate-pulse' : (eq.calib_state==='warning' ? 'bg-amber-400 text-slate-900' : 'bg-emerald-100 text-emerald-800')"
+                              x-text="eq.calib_state==='due' ? '● Đến hạn Calib' : (eq.calib_state==='warning' ? '● Sắp đến hạn Calib' : '✓ Trong hạn')"></span>
+                      </div>
+                    </template>
                   </td>
                   <td class="p-3">
-                    <div class="max-w-[160px] truncate text-slate-600 mb-1" :title="eq.Accessories" x-text="eq.Accessories || 'Không có PK'"></div>
-                    <button type="button" @click="openGallery(eq)" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold inline-flex items-center gap-1">
-                      📷 Thư viện ảnh (<span x-text="countGalleryPhotos(eq)"></span>)
+                    <div class="max-w-[140px] truncate text-slate-600 mb-1" :title="eq.Accessories" x-text="eq.Accessories || 'Không có PK'"></div>
+                    <button type="button" @click="openGallery(eq)" class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold inline-flex items-center gap-1">
+                      📷 Ảnh (<span x-text="countGalleryPhotos(eq)"></span>)
                     </button>
+                  </td>
+                  <td class="p-3 max-w-[160px]">
+                    <div class="text-slate-700 whitespace-pre-wrap break-words" x-text="eq.Note || '-'"></div>
                   </td>
                   <td class="p-3">
                     <span x-show="eq.is_loaned" class="px-2 py-1 rounded bg-yellow-200 text-yellow-900 font-bold" x-text="'Đang mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
@@ -218,9 +231,29 @@
                 <div>
                   <span class="text-xs font-extrabold text-red-600" x-text="eq.Equipment_Code"></span>
                   <h3 class="font-bold text-sm text-slate-900" x-text="eq.Equipment_Name"></h3>
-                  <div class="text-[11px] text-slate-500">Asset: <span x-text="eq.Asset_No || 'N/A'"></span> • Calib Due: <strong x-text="formatDate(eq.Calib_Due)"></strong></div>
+                  <div class="text-[11px] text-slate-500">Asset: <span x-text="eq.Asset_No || 'N/A'"></span></div>
                 </div>
                 <span class="px-2 py-0.5 rounded text-xs font-bold shrink-0" :class="eq.Status==='Pass'?'bg-green-100 text-green-800':'bg-red-600 text-white'" x-text="eq.Status==='Pass'?'OK':'FAIL'"></span>
+              </div>
+
+              <!-- Trạng thái Calib -->
+              <div class="text-[11px] flex flex-wrap items-center gap-1.5">
+                <template x-if="eq.calib_state === 'none'">
+                  <span class="px-2 py-0.5 rounded font-semibold bg-slate-200 text-slate-700">Không hiệu chuẩn</span>
+                </template>
+                <template x-if="eq.calib_state !== 'none'">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="text-slate-600">Calib Due: <strong x-text="formatMonthYear(eq.Calib_Due)"></strong></span>
+                    <span class="px-2 py-0.5 rounded font-bold"
+                          :class="eq.calib_state==='due' ? 'bg-red-600 text-white' : (eq.calib_state==='warning' ? 'bg-amber-400 text-slate-900' : 'bg-emerald-100 text-emerald-800')"
+                          x-text="eq.calib_state==='due' ? 'Đến hạn Calib' : (eq.calib_state==='warning' ? 'Sắp đến hạn Calib' : 'Trong hạn')"></span>
+                  </span>
+                </template>
+              </div>
+
+              <!-- Ghi chú ngoài luồng -->
+              <div x-show="eq.Note" class="text-[11px] bg-slate-50 border rounded p-2 text-slate-700">
+                <strong class="text-slate-900">Ghi chú:</strong> <span x-text="eq.Note"></span>
               </div>
 
               <!-- Trạng thái PM -->
@@ -353,7 +386,7 @@
         </table>
       </section>
 
-      <!-- TAB 4: NHẬP THIẾT BỊ MỚI (NHIỀU ẢNH THIẾT BỊ & NHIỀU PHỤ KIỆN) -->
+      <!-- TAB 4: NHẬP THIẾT BỊ MỚI -->
       <section x-show="tab==='add'" class="bg-white p-4 md:p-6 rounded-xl shadow max-w-3xl mx-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 class="font-bold text-base text-blue-900">Nhập Thiết Bị Mới Vào Master List</h2>
@@ -367,19 +400,60 @@
           <input type="text" x-model="newEq.equipment_name" required placeholder="Tên thiết bị / Model *" class="border rounded p-2 md:col-span-2" />
           <input type="text" x-model="newEq.owner_dept" placeholder="Bộ phận sở hữu (Mặc định: IPQC)" class="border rounded p-2" />
           <input type="text" x-model="newEq.used_place" placeholder="Nơi sử dụng (Mặc định: IPQC)" class="border rounded p-2" />
-          <select x-model="newEq.pm_freq" class="border rounded p-2">
-            <option value="Daily/Weekly">Daily/Weekly</option><option value="Daily">Daily</option>
-            <option value="Weekly">Weekly</option><option value="Quarterly">Quarterly</option>
-          </select>
-          <select x-model="newEq.calib_by" class="border rounded p-2">
-            <option value="E">Hiệu chuẩn bên ngoài (E)</option><option value="I">Hiệu chuẩn nội bộ (I)</option>
-          </select>
-          <div><label class="text-xs font-semibold">Ngày bắt đầu sử dụng:</label><input type="date" x-model="newEq.date_begin" required class="w-full border rounded p-2" /></div>
-          <div><label class="text-xs font-semibold">Tần suất hiệu chuẩn:</label><input type="text" x-model="newEq.calib_freq" placeholder="VD: Yearly" class="w-full border rounded p-2" /></div>
-          <div><label class="text-xs font-semibold">Ngày hiệu chuẩn:</label><input type="date" x-model="newEq.calib_date" required class="w-full border rounded p-2" /></div>
-          <div><label class="text-xs font-semibold">Ngày hết hạn Calib:</label><input type="date" x-model="newEq.calib_due_date" required class="w-full border rounded p-2" /></div>
+
+          <div>
+            <label class="text-xs font-semibold">Tần suất PM:</label>
+            <select x-model="newEq.pm_freq" class="w-full border rounded p-2">
+              <option value="Daily/Weekly">Daily/Weekly</option><option value="Daily">Daily</option>
+              <option value="Weekly">Weekly</option><option value="Quarterly">Quarterly</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold">Hình thức hiệu chuẩn:</label>
+            <select x-model="newEq.calib_by" @change="onCalibByChange(newEq)" class="w-full border rounded p-2">
+              <option value="E">Hiệu chuẩn bên ngoài (E)</option>
+              <option value="I">Hiệu chuẩn nội bộ (I)</option>
+              <option value="None">Không hiệu chuẩn</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold">Ngày bắt đầu sử dụng:</label>
+            <input type="date" x-model="newEq.date_begin" required class="w-full border rounded p-2" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold" :class="newEq.calib_by==='None' ? 'text-slate-400' : ''">Tần suất hiệu chuẩn:</label>
+            <select x-model="newEq.calib_freq" @change="autoCalcDue(newEq)" :disabled="newEq.calib_by==='None'"
+                    :class="newEq.calib_by==='None' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white'"
+                    class="w-full border rounded p-2">
+              <option value="Half a year">Half a year (Nửa năm - 6 tháng)</option>
+              <option value="Yearly">Yearly (1 năm - 12 tháng)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold" :class="newEq.calib_by==='None' ? 'text-slate-400' : ''">Tháng/Năm hiệu chuẩn (Tính ngày 1):</label>
+            <input type="month" x-model="newEq.calib_date" @change="autoCalcDue(newEq)"
+                   :disabled="newEq.calib_by==='None'" :required="newEq.calib_by!=='None'"
+                   :class="newEq.calib_by==='None' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white'"
+                   class="w-full border rounded p-2" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold" :class="newEq.calib_by==='None' ? 'text-slate-400' : ''">Tháng/Năm hết hạn Calib (Tự động tính):</label>
+            <input type="month" x-model="newEq.calib_due_date" readonly
+                   :disabled="newEq.calib_by==='None'"
+                   :class="newEq.calib_by==='None' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-100 font-bold text-blue-900'"
+                   class="w-full border rounded p-2" />
+          </div>
+
           <input type="text" x-model="newEq.registrator" required placeholder="Người đăng ký *" class="border rounded p-2" />
           <input type="text" x-model="newEq.receiver" required placeholder="Người nhận thiết bị *" class="border rounded p-2" />
+
+          <!-- KHU VỰC GHI CHÚ THÔNG TIN NGOÀI LUỒNG -->
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">📝 Ghi chú (Thông tin ngoài luồng của thiết bị)</label>
+            <textarea x-model="newEq.note" rows="2" placeholder="Nhập các lưu ý đặc biệt, tình trạng riêng, vị trí cất giữ hoặc thông tin ngoài luồng..." class="w-full border rounded-lg p-2 text-sm"></textarea>
+          </div>
 
           <!-- KHU VỰC 1: NHIỀU ẢNH THIẾT BỊ -->
           <div class="md:col-span-2 p-3.5 bg-blue-50 border border-blue-200 rounded-xl space-y-2.5">
@@ -399,7 +473,7 @@
             </div>
           </div>
 
-          <!-- KHU VỰC 2: NHIỀU PHỤ KIỆN (MỖI PHỤ KIỆN CÓ TÊN + NHIỀU ẢNH RIÊNG) -->
+          <!-- KHU VỰC 2: NHIỀU PHỤ KIỆN -->
           <div class="md:col-span-2 p-3.5 bg-indigo-50 border border-indigo-200 rounded-xl space-y-3">
             <div class="flex items-center justify-between">
               <label class="text-xs font-bold text-indigo-900">🧰 2. Danh sách Phụ kiện đi kèm (Có thể thêm nhiều phụ kiện)</label>
@@ -440,19 +514,19 @@
         </form>
       </section>
 
-      <!-- TAB 5: DUYỆT THIẾT BỊ CHỜ (CHỈ DÀNH CHO TÀI KHOẢN MASTER) -->
+      <!-- TAB 5: DUYỆT THIẾT BỊ CHỜ -->
       <section x-show="tab==='pending' && auth.role==='master'" class="bg-white rounded-xl shadow overflow-x-auto">
         <div class="p-4 border-b flex justify-between items-center bg-amber-50">
           <div>
             <h2 class="font-bold text-base text-amber-900">Danh Sách Thiết Bị User Đề Xuất Thêm Mới</h2>
-            <p class="text-xs text-amber-700">Kiểm tra thông tin & thư viện ảnh trước khi bấm Chấp Nhận đưa vào Master List gốc và SharePoint.</p>
+            <p class="text-xs text-amber-700">Kiểm tra thông tin, ghi chú & thư viện ảnh trước khi bấm Chấp Nhận đưa vào Master List gốc.</p>
           </div>
         </div>
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-800 text-white uppercase">
               <th class="p-3">Mã Thiết Bị</th><th class="p-3">Tên Thiết Bị & Asset</th><th class="p-3">Tần Suất & Calib</th>
-              <th class="p-3">Phụ Kiện</th><th class="p-3">Thư Viện Ảnh</th><th class="p-3">Người Gửi</th><th class="p-3 text-right">Phê Duyệt</th>
+              <th class="p-3">Phụ Kiện & Ghi Chú</th><th class="p-3">Thư Viện Ảnh</th><th class="p-3">Người Gửi</th><th class="p-3 text-right">Phê Duyệt</th>
             </tr>
           </thead>
           <tbody class="divide-y">
@@ -460,8 +534,14 @@
               <tr>
                 <td class="p-3 font-bold text-red-600" x-text="p.Equipment_Code"></td>
                 <td class="p-3"><div class="font-bold" x-text="p.Equipment_Name"></div><div class="text-slate-500" x-text="'Asset: ' + (p.Asset_No||'N/A')"></div></td>
-                <td class="p-3"><div x-text="p.PM_Freq"></div><div x-text="'Due: ' + formatDate(p.Calib_Due)"></div></td>
-                <td class="p-3" x-text="p.Accessories || '-'"></td>
+                <td class="p-3">
+                  <div x-text="p.PM_Freq"></div>
+                  <div x-text="p.Calib_By==='None' ? 'Không hiệu chuẩn' : ('Due: ' + formatMonthYear(p.Calib_Due))"></div>
+                </td>
+                <td class="p-3">
+                  <div x-text="p.Accessories || '-'"></div>
+                  <div x-show="p.Note" class="text-[11px] text-amber-800 mt-0.5" x-text="'Ghi chú: ' + p.Note"></div>
+                </td>
                 <td class="p-3">
                   <button type="button" @click="openGallery(p)" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold">
                     📷 Xem ảnh (<span x-text="countGalleryPhotos(p)"></span>)
@@ -483,7 +563,7 @@
     </main>
   </div>
 
-  <!-- MODAL THƯ VIỆN ẢNH TRỰC QUAN (TÁCH RÕ ẢNH THIẾT BỊ & TỪNG PHỤ KIỆN) -->
+  <!-- MODAL THƯ VIỆN ẢNH TRỰC QUAN -->
   <div x-show="galleryModal.open" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 md:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-5 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3">
@@ -494,7 +574,6 @@
         <button @click="galleryModal.open=false" class="text-2xl font-bold text-slate-500 hover:text-slate-800">&times;</button>
       </div>
 
-      <!-- Phần 1: Ảnh Thiết Bị -->
       <div class="space-y-2">
         <h4 class="font-bold text-xs uppercase tracking-wider text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg">
           1. Hình ảnh Thiết bị (<span x-text="galleryModal.eqImages.length"></span> ảnh)
@@ -510,7 +589,6 @@
         <div x-show="galleryModal.eqImages.length === 0" class="text-xs text-slate-400 italic px-2">Chưa có hình ảnh thiết bị.</div>
       </div>
 
-      <!-- Phần 2: Ảnh từng Phụ kiện -->
       <div class="space-y-3">
         <h4 class="font-bold text-xs uppercase tracking-wider text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg">
           2. Danh sách Phụ kiện & Hình ảnh (<span x-text="galleryModal.accessories.length"></span> mục)
@@ -623,11 +701,39 @@
             <option value="Pass">OK (Pass)</option><option value="Fail">FAIL</option>
           </select>
         </div>
-        <div><label class="text-xs font-semibold">Ngày hiệu chuẩn:</label><input type="date" x-model="editModal.data.calib_date" class="w-full border rounded p-2" /></div>
-        <div><label class="text-xs font-semibold">Ngày hết hạn Calib:</label><input type="date" x-model="editModal.data.calib_due_date" class="w-full border rounded p-2" /></div>
+        <div>
+          <label class="text-xs font-semibold">Hình thức hiệu chuẩn:</label>
+          <select x-model="editModal.data.calib_by" @change="onCalibByChange(editModal.data)" class="w-full border rounded p-2">
+            <option value="E">Hiệu chuẩn bên ngoài (E)</option>
+            <option value="I">Hiệu chuẩn nội bộ (I)</option>
+            <option value="None">Không hiệu chuẩn</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold" :class="editModal.data.calib_by==='None' ? 'text-slate-400' : ''">Tần suất hiệu chuẩn:</label>
+          <select x-model="editModal.data.calib_freq" @change="autoCalcDue(editModal.data)" :disabled="editModal.data.calib_by==='None'"
+                  :class="editModal.data.calib_by==='None' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white'"
+                  class="w-full border rounded p-2">
+            <option value="Half a year">Half a year (6 tháng)</option>
+            <option value="Yearly">Yearly (1 năm)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold" :class="editModal.data.calib_by==='None' ? 'text-slate-400' : ''">Tháng/Năm hiệu chuẩn:</label>
+          <input type="month" x-model="editModal.data.calib_date" @change="autoCalcDue(editModal.data)" :disabled="editModal.data.calib_by==='None'"
+                 :class="editModal.data.calib_by==='None' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white'"
+                 class="w-full border rounded p-2" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold" :class="editModal.data.calib_by==='None' ? 'text-slate-400' : ''">Tháng/Năm hết hạn Calib:</label>
+          <input type="month" x-model="editModal.data.calib_due_date" readonly :disabled="editModal.data.calib_by==='None'"
+                 :class="editModal.data.calib_by==='None' ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-100 font-bold text-blue-900'"
+                 class="w-full border rounded p-2" />
+        </div>
         <div><label class="text-xs font-semibold">Người đăng ký:</label><input type="text" x-model="editModal.data.registrator" class="w-full border rounded p-2" /></div>
         <div><label class="text-xs font-semibold">Người nhận thiết bị:</label><input type="text" x-model="editModal.data.receiver" class="w-full border rounded p-2" /></div>
         <div class="md:col-span-2"><label class="text-xs font-semibold">Phụ kiện đi kèm:</label><input type="text" x-model="editModal.data.accessories" class="w-full border rounded p-2" /></div>
+        <div class="md:col-span-2"><label class="text-xs font-semibold">Ghi chú ngoài luồng:</label><textarea x-model="editModal.data.note" rows="2" class="w-full border rounded p-2"></textarea></div>
         <div class="md:col-span-2 flex justify-end gap-2 pt-2">
           <button type="button" @click="editModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
           <button type="submit" :disabled="loading" class="px-4 py-1.5 bg-amber-600 text-white font-bold rounded" x-text="loading?'Đang cập nhật...':'Lưu Thay Đổi'"></button>
@@ -721,7 +827,7 @@
         newEq: {
           equipment_code: '', asset_no: '', equipment_name: '', owner_dept: 'IPQC', used_place: 'IPQC',
           date_begin: '', calib_freq: 'Yearly', pm_freq: 'Daily/Weekly', calib_by: 'E',
-          calib_date: '', calib_due_date: '', registrator: '', receiver: '',
+          calib_date: '', calib_due_date: '', registrator: '', receiver: '', note: '',
           eq_images: [],
           accessories_list: [{ name: '', images: [] }]
         },
@@ -743,6 +849,45 @@
             }, 100);
           });
         },
+
+        // XỬ LÝ LOGIC HIỆU CHUẨN (KHÔNG HIỆU CHUẨN / TỰ CỘNG 6 THÁNG / 12 THÁNG)
+        onCalibByChange(obj) {
+          if (obj.calib_by === 'None') {
+            obj.calib_date = '';
+            obj.calib_due_date = '';
+          } else {
+            if (!obj.calib_freq) obj.calib_freq = 'Yearly';
+            this.autoCalcDue(obj);
+          }
+        },
+        autoCalcDue(obj) {
+          if (obj.calib_by === 'None' || !obj.calib_date) {
+            obj.calib_due_date = '';
+            return;
+          }
+          const parts = String(obj.calib_date).split('-');
+          if (parts.length < 2) return;
+          const y = Number(parts[0]);
+          const m = Number(parts[1]); // 1-12
+          const addMonths = (obj.calib_freq === 'Half a year') ? 6 : 12;
+          const d = new Date(Date.UTC(y, (m - 1) + addMonths, 1));
+          const dueY = d.getUTCFullYear();
+          const dueM = String(d.getUTCMonth() + 1).padStart(2, '0');
+          obj.calib_due_date = `${dueY}-${dueM}`;
+        },
+        toMonthInput(val) {
+          if (!val) return '';
+          const s = String(val).split('T')[0];
+          const m = s.match(/^(\d{4}-\d{2})/);
+          return m ? m[1] : '';
+        },
+        formatMonthYear(val) {
+          if (!val) return '-';
+          const s = String(val).split('T')[0];
+          const m = s.match(/^(\d{4})-(\d{2})/);
+          return m ? `${m[2]}/${m[1]}` : s;
+        },
+
         async handleLogin() {
           this.loginError = '';
           this.loading = true;
@@ -806,14 +951,13 @@
         get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
         get filteredEquipments() {
           return this.equipments.filter(e => {
-            const m = (e.Equipment_Code + ' ' + e.Equipment_Name + ' ' + (e.Asset_No || '') + ' ' + (e.Receiver || '')).toLowerCase().includes(this.search.toLowerCase());
+            const m = (e.Equipment_Code + ' ' + e.Equipment_Name + ' ' + (e.Asset_No || '') + ' ' + (e.Receiver || '') + ' ' + (e.Note || '')).toLowerCase().includes(this.search.toLowerCase());
             const p = e.pending_daily || e.pending_weekly || e.pending_quarterly;
             return m && (!this.filterPending || p);
           });
         },
         get hasFail() { return this.modal.items.some(i => i.result === 'Fail'); },
 
-        // XỬ LÝ THƯ VIỆN ẢNH (HỖ TRỢ CẢ DỮ LIỆU CŨ 1 ẢNH VÀ DỮ LIỆU MỚI NHIỀU ẢNH)
         parseGalleryData(eq) {
           let eqImages = [];
           const rawEq = eq.Equipment_Image_URL;
@@ -843,16 +987,8 @@
         },
         openGallery(eq) {
           const { eqImages, accessories } = this.parseGalleryData(eq);
-          this.galleryModal = {
-            open: true,
-            code: eq.Equipment_Code,
-            name: eq.Equipment_Name,
-            eqImages,
-            accessories
-          };
+          this.galleryModal = { open: true, code: eq.Equipment_Code, name: eq.Equipment_Name, eqImages, accessories };
         },
-
-        // CHỌN NHIỀU ẢNH THIẾT BỊ & PHỤ KIỆN
         async addEqPhotos(event) {
           const files = Array.from(event.target.files || []);
           for (const f of files) {
@@ -872,7 +1008,6 @@
           }
           event.target.value = '';
         },
-
         async openPm(eq, type) {
           const res = await fetch(`${API_URL}?action=checklist&code=${eq.Equipment_Code}&type=${type}`);
           const data = await res.json();
@@ -886,9 +1021,7 @@
         openPmDetail(record) {
           if (!record) return;
           let parsed = [];
-          try {
-            parsed = record.Checklist_Detail ? JSON.parse(record.Checklist_Detail) : [];
-          } catch (e) { parsed = []; }
+          try { parsed = record.Checklist_Detail ? JSON.parse(record.Checklist_Detail) : []; } catch (e) { parsed = []; }
           this.pmDetailModal = { open: true, record, checklist: parsed };
         },
         toBase64(file) {
@@ -1005,6 +1138,7 @@
             });
             const data = await res.json();
             this.newEq.eq_images = [];
+            this.newEq.note = '';
             this.newEq.accessories_list = [{ name: '', images: [] }];
             this.tab = 'dashboard';
             await this.refresh();
@@ -1050,12 +1184,13 @@
               registrator: eq.Registrator || '',
               pm_freq: eq.PM_Freq || 'Daily/Weekly',
               calib_freq: eq.Calib_Freq || 'Yearly',
-              calib_date: this.formatDate(eq.Calib_Date),
-              calib_due_date: this.formatDate(eq.Calib_Due),
+              calib_date: this.toMonthInput(eq.Calib_Date),
+              calib_due_date: this.toMonthInput(eq.Calib_Due),
               calib_by: eq.Calib_By || 'E',
               status: eq.Status || 'Pass',
               receiver: eq.Receiver || '',
-              accessories: eq.Accessories || ''
+              accessories: eq.Accessories || '',
+              note: eq.Note || ''
             }
           };
         },
