@@ -52,7 +52,7 @@
   <!-- GIAO DIỆN CHÍNH -->
   <div x-show="auth.loggedIn && (auth.role === 'master' || auth.selectedTech)">
     <header class="bg-blue-900 text-white shadow sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 class="font-bold text-base md:text-lg leading-tight">TTI IPQC - Quản Lý Thiết Bị & PM</h1>
           <p class="text-[11px] md:text-xs text-blue-200 mt-0.5">
@@ -83,7 +83,7 @@
       </nav>
     </header>
 
-    <main class="max-w-7xl mx-auto px-3 md:px-4 py-4">
+    <main class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-4">
       <div x-show="auth.role==='master' && meta.allQuarterlyDone" class="mb-3 bg-purple-50 border-l-4 border-purple-600 p-3 rounded-r-lg shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div class="text-xs md:text-sm text-purple-900 font-bold">🎉 Tất cả thiết bị PM Quarterly đã hoàn thành! Vui lòng chọn Leader cho kỳ PM Quý tiếp theo.</div>
         <button @click="tab='settings'" class="px-3 py-1.5 rounded bg-purple-600 text-white text-xs font-bold">Chọn Leader</button>
@@ -108,12 +108,12 @@
           <div class="text-xs text-slate-600">Tuần PM: <strong x-text="meta.weekRange"></strong> • Tổng: <strong x-text="equipments.length"></strong></div>
         </div>
 
-        <!-- DESKTOP TABLE -->
-        <div x-show="viewMode==='desktop'" class="bg-white rounded-xl shadow overflow-x-auto">
+        <!-- DESKTOP TABLE (CỐ ĐỊNH TIÊU ĐỀ, CỐ ĐỊNH MÃ THIẾT BỊ & THANH CUỘN NGANG LUÔN HIỆN) -->
+        <div x-show="viewMode==='desktop'" class="bg-white rounded-xl shadow overflow-auto max-h-[72vh] border border-slate-200">
           <table class="w-full text-left border-collapse text-xs">
-            <thead>
+            <thead class="sticky top-0 z-20">
               <tr class="bg-slate-800 text-white uppercase">
-                <th class="p-3">Mã Thiết Bị</th>
+                <th class="p-3 sticky left-0 bg-slate-800 z-30">Mã Thiết Bị</th>
                 <th class="p-3">Tên Thiết Bị & Mã TS</th>
                 <th class="p-3">Phòng / Đăng Ký</th>
                 <th class="p-3">Tần Suất</th>
@@ -128,7 +128,7 @@
             <tbody class="divide-y">
               <template x-for="eq in filteredEquipments" :key="eq.Equipment_Code">
                 <tr :class="(eq.pending_daily || eq.pending_weekly || eq.pending_quarterly) ? 'bg-amber-50' : 'hover:bg-slate-50'">
-                  <td class="p-3 font-bold text-red-600 whitespace-nowrap" x-text="eq.Equipment_Code"></td>
+                  <td class="p-3 font-bold text-red-600 whitespace-nowrap sticky left-0 bg-white z-10 border-r" x-text="eq.Equipment_Code"></td>
                   <td class="p-3">
                     <div class="font-bold text-sm text-slate-900" x-text="eq.Equipment_Name"></div>
                     <div class="text-slate-500">Asset: <span x-text="eq.Asset_No || 'N/A'"></span> | Bắt đầu: <span x-text="formatDate(eq.Date_Begin)"></span></div>
@@ -536,7 +536,7 @@
     </div>
   </div>
 
-  <!-- MODAL MASTER SỬA THIẾT BỊ & NỘI DUNG PM -->
+  <!-- MODAL MASTER SỬA THIẾT BỊ, HÌNH ẢNH & NỘI DUNG PM -->
   <div x-show="editModal.open" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-xl max-w-2xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
@@ -555,7 +555,52 @@
         <div><label class="text-xs font-semibold">Hết hạn HC:</label><input type="month" x-model="editModal.data.calib_due_date" readonly :disabled="editModal.data.calib_by==='None'" class="w-full border rounded p-1.5 bg-slate-100" /></div>
         <div><label class="text-xs font-semibold">Người đăng ký:</label><input type="text" x-model="editModal.data.registrator" class="w-full border rounded p-1.5" /></div>
         <div><label class="text-xs font-semibold">Người nhận:</label><input type="text" x-model="editModal.data.receiver" class="w-full border rounded p-1.5" /></div>
-        <div class="md:col-span-2"><label class="text-xs font-semibold">Phụ kiện:</label><input type="text" x-model="editModal.data.accessories" class="w-full border rounded p-1.5" /></div>
+
+        <!-- SỬA HÌNH ẢNH THIẾT BỊ -->
+        <div class="md:col-span-2 p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-blue-900">📷 1. Chỉnh sửa Hình ảnh Thiết bị</label>
+            <span class="text-xs font-semibold text-blue-700" x-text="(editModal.data.eq_images || []).length + ' ảnh'"></span>
+          </div>
+          <input type="file" multiple accept="image/*" @change="addEditEqPhotos($event)" class="text-xs w-full bg-white p-1.5 rounded border" />
+          <div class="flex flex-wrap gap-2" x-show="(editModal.data.eq_images || []).length > 0">
+            <template x-for="(img, idx) in (editModal.data.eq_images || [])" :key="idx">
+              <div class="relative w-16 h-16 rounded overflow-hidden border border-blue-300 bg-white">
+                <img :src="img" @click="previewImg = img" class="w-full h-full object-cover cursor-zoom-in" />
+                <button type="button" @click="editModal.data.eq_images.splice(idx, 1)" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- SỬA DANH SÁCH PHỤ KIỆN & HÌNH ẢNH -->
+        <div class="md:col-span-2 p-3 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-indigo-900">🧰 2. Chỉnh sửa Phụ kiện & Hình ảnh</label>
+            <button type="button" @click="editModal.data.accessories_list.push({ name: '', images: [] })" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-bold">+ Thêm phụ kiện</button>
+          </div>
+          <div class="space-y-2 max-h-48 overflow-y-auto">
+            <template x-for="(acc, aIdx) in (editModal.data.accessories_list || [])" :key="aIdx">
+              <div class="p-2 bg-white border rounded-lg space-y-1.5">
+                <div class="flex gap-1.5 items-center">
+                  <span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded text-xs font-bold" x-text="'PK #'+(aIdx+1)"></span>
+                  <input type="text" x-model="acc.name" placeholder="Tên phụ kiện..." class="flex-1 border rounded px-2 py-1 text-xs" />
+                  <button type="button" @click="editModal.data.accessories_list.splice(aIdx, 1)" class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">Xóa</button>
+                </div>
+                <input type="file" multiple accept="image/*" @change="addEditAccPhotos($event, aIdx)" class="text-xs w-full" />
+                <div class="flex flex-wrap gap-1.5" x-show="(acc.images || []).length > 0">
+                  <template x-for="(img, iIdx) in (acc.images || [])" :key="iIdx">
+                    <div class="relative w-14 h-14 rounded overflow-hidden border">
+                      <img :src="img" @click="previewImg = img" class="w-full h-full object-cover cursor-zoom-in" />
+                      <button type="button" @click="acc.images.splice(iIdx, 1)" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
         <div class="md:col-span-2"><label class="text-xs font-semibold">Ghi chú:</label><textarea x-model="editModal.data.note" rows="2" class="w-full border rounded p-1.5"></textarea></div>
 
         <!-- SỬA CHECKLIST PM RIÊNG CHO MODEL CŨ -->
@@ -732,7 +777,23 @@
         addAccessoryItem() { this.newEq.accessories_list.push({ name: '', images: [] }); },
         async addAccPhotos(e, idx) { for (const f of Array.from(e.target.files || [])) { const b = await this.toBase64(f); if (b) this.newEq.accessories_list[idx].images.push(b); } e.target.value = ''; },
 
-        // MỞ CHECKLIST PM TỨC THÌ (0MS) TỪ DỮ LIỆU ĐÃ TẢI SẴN
+        // CHỌN ẢNH TRONG MODAL SỬA
+        async addEditEqPhotos(e) {
+          for (const f of Array.from(e.target.files || [])) {
+            const b = await this.toBase64(f);
+            if (b) this.editModal.data.eq_images.push(b);
+          }
+          e.target.value = '';
+        },
+        async addEditAccPhotos(e, idx) {
+          for (const f of Array.from(e.target.files || [])) {
+            const b = await this.toBase64(f);
+            if (b) this.editModal.data.accessories_list[idx].images.push(b);
+          }
+          e.target.value = '';
+        },
+
+        // MỞ CHECKLIST PM TỨC THÌ (0MS)
         openPm(eq, type) {
           let items = this.templates.filter(r => String(r.Equipment_Code || '').trim() === String(eq.Equipment_Code || '').trim() && String(r.PM_Type || '').trim() === type);
           if (items.length === 0) {
@@ -817,6 +878,7 @@
         },
         openEditEq(eq) {
           const code = String(eq.Equipment_Code).trim();
+          const { eqImages, accessories } = this.parseGalleryData(eq);
           this.editPmTab = 'Daily';
           this.editModal = {
             open: true, original_code: code,
@@ -827,6 +889,8 @@
               calib_date: this.toMonthInput(eq.Calib_Date), calib_due_date: this.toMonthInput(eq.Calib_Due),
               calib_by: eq.Calib_By || 'E', status: eq.Status || 'Pass', receiver: eq.Receiver || '',
               accessories: eq.Accessories || '', note: eq.Note || '',
+              eq_images: [...eqImages],
+              accessories_list: JSON.parse(JSON.stringify(accessories || [])),
               pm_templates: {
                 Daily: this.templates.filter(r => String(r.Equipment_Code||'').trim() === code && r.PM_Type === 'Daily').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
                 Weekly: this.templates.filter(r => String(r.Equipment_Code||'').trim() === code && r.PM_Type === 'Weekly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
@@ -838,8 +902,18 @@
         async submitEditEq() {
           this.loading = true;
           try {
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'UPDATE_EQUIPMENT', role: this.auth.role, original_code: this.editModal.original_code, ...this.editModal.data }) });
-            this.editModal.open = false; await this.refresh(); alert("Đã cập nhật thông tin & nội dung PM!");
+            const cleanAcc = (this.editModal.data.accessories_list || []).filter(a => (a.name && a.name.trim() !== '') || (a.images && a.images.length > 0));
+            await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'UPDATE_EQUIPMENT',
+                role: this.auth.role,
+                original_code: this.editModal.original_code,
+                ...this.editModal.data,
+                accessories_list: cleanAcc
+              })
+            });
+            this.editModal.open = false; await this.refresh(); alert("Đã cập nhật thông tin, hình ảnh & nội dung PM!");
           } finally { this.loading = false; }
         },
         async deleteEq(eq) {
