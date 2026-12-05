@@ -108,7 +108,7 @@
           <div class="text-xs text-slate-600">Tuần PM: <strong x-text="meta.weekRange"></strong> • Tổng: <strong x-text="equipments.length"></strong></div>
         </div>
 
-        <!-- DESKTOP TABLE (CỐ ĐỊNH TIÊU ĐỀ, CỐ ĐỊNH MÃ THIẾT BỊ & THANH CUỘN NGANG LUÔN HIỆN) -->
+        <!-- DESKTOP TABLE -->
         <div x-show="viewMode==='desktop'" class="bg-white rounded-xl shadow overflow-auto max-h-[72vh] border border-slate-200">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-20">
@@ -567,7 +567,7 @@
             <template x-for="(img, idx) in (editModal.data.eq_images || [])" :key="idx">
               <div class="relative w-16 h-16 rounded overflow-hidden border border-blue-300 bg-white">
                 <img :src="img" @click="previewImg = img" class="w-full h-full object-cover cursor-zoom-in" />
-                <button type="button" @click="editModal.data.eq_images.splice(idx, 1)" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+                <button type="button" @click="editModal.data.eq_images.splice(idx, 1); editModal.mediaChanged = true" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
               </div>
             </template>
           </div>
@@ -577,22 +577,22 @@
         <div class="md:col-span-2 p-3 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
           <div class="flex justify-between items-center">
             <label class="text-xs font-bold text-indigo-900">🧰 2. Chỉnh sửa Phụ kiện & Hình ảnh</label>
-            <button type="button" @click="editModal.data.accessories_list.push({ name: '', images: [] })" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-bold">+ Thêm phụ kiện</button>
+            <button type="button" @click="editModal.data.accessories_list.push({ name: '', images: [] }); editModal.mediaChanged = true" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-bold">+ Thêm phụ kiện</button>
           </div>
           <div class="space-y-2 max-h-48 overflow-y-auto">
             <template x-for="(acc, aIdx) in (editModal.data.accessories_list || [])" :key="aIdx">
               <div class="p-2 bg-white border rounded-lg space-y-1.5">
                 <div class="flex gap-1.5 items-center">
                   <span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded text-xs font-bold" x-text="'PK #'+(aIdx+1)"></span>
-                  <input type="text" x-model="acc.name" placeholder="Tên phụ kiện..." class="flex-1 border rounded px-2 py-1 text-xs" />
-                  <button type="button" @click="editModal.data.accessories_list.splice(aIdx, 1)" class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">Xóa</button>
+                  <input type="text" x-model="acc.name" @input="editModal.mediaChanged = true" placeholder="Tên phụ kiện..." class="flex-1 border rounded px-2 py-1 text-xs" />
+                  <button type="button" @click="editModal.data.accessories_list.splice(aIdx, 1); editModal.mediaChanged = true" class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">Xóa</button>
                 </div>
                 <input type="file" multiple accept="image/*" @change="addEditAccPhotos($event, aIdx)" class="text-xs w-full" />
                 <div class="flex flex-wrap gap-1.5" x-show="(acc.images || []).length > 0">
                   <template x-for="(img, iIdx) in (acc.images || [])" :key="iIdx">
                     <div class="relative w-14 h-14 rounded overflow-hidden border">
                       <img :src="img" @click="previewImg = img" class="w-full h-full object-cover cursor-zoom-in" />
-                      <button type="button" @click="acc.images.splice(iIdx, 1)" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+                      <button type="button" @click="acc.images.splice(iIdx, 1); editModal.mediaChanged = true" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
                     </div>
                   </template>
                 </div>
@@ -684,7 +684,7 @@
         techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [], pad: null,
         modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '' },
         returnModal: { open: false, loan: null, returner_name: '', return_confirmer: '', return_status: 'Đã trả (OK)' },
-        editModal: { open: false, original_code: '', data: {} },
+        editModal: { open: false, original_code: '', mediaChanged: false, data: {} },
         pmDetailModal: { open: false, record: null, checklist: [] },
         galleryModal: { open: false, code: '', name: '', eqImages: [], accessories: [] },
         loanForm: { equipment_code: '', borrower_name: '', borrower_dept: 'QM', phone_number: '', loan_confirmer: '' },
@@ -711,7 +711,8 @@
         async savePmSettings() {
           this.loading = true;
           try {
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SAVE_PM_SETTINGS', role: this.auth.role, ...this.pmSettings }) });
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SAVE_PM_SETTINGS', role: this.auth.role, ...this.pmSettings }) })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
             await this.refresh(); alert("Đã lưu cài đặt Leader PM!");
           } finally { this.loading = false; }
         },
@@ -779,28 +780,26 @@
         addAccessoryItem() { this.newEq.accessories_list.push({ name: '', images: [] }); },
         async addAccPhotos(e, idx) { for (const f of Array.from(e.target.files || [])) { const b = await this.toBase64(f); if (b) this.newEq.accessories_list[idx].images.push(b); } e.target.value = ''; },
 
-        // CHỌN ẢNH TRONG MODAL SỬA
         async addEditEqPhotos(e) {
           for (const f of Array.from(e.target.files || [])) {
             const b = await this.toBase64(f);
-            if (b) this.editModal.data.eq_images.push(b);
+            if (b) { this.editModal.data.eq_images.push(b); this.editModal.mediaChanged = true; }
           }
           e.target.value = '';
         },
         async addEditAccPhotos(e, idx) {
           for (const f of Array.from(e.target.files || [])) {
             const b = await this.toBase64(f);
-            if (b) this.editModal.data.accessories_list[idx].images.push(b);
+            if (b) { this.editModal.data.accessories_list[idx].images.push(b); this.editModal.mediaChanged = true; }
           }
           e.target.value = '';
         },
 
-        // MỞ CHECKLIST PM TỨC THÌ (0MS)
         openPm(eq, type) {
           let items = this.templates.filter(r =>
-  String(r.Equipment_Code || '').trim().toLowerCase() === String(eq.Equipment_Code || '').trim().toLowerCase() &&
-  String(r.PM_Type || '').trim().toLowerCase() === String(type || '').trim().toLowerCase()
-);
+            String(r.Equipment_Code || '').trim().toLowerCase() === String(eq.Equipment_Code || '').trim().toLowerCase() &&
+            String(r.PM_Type || '').trim().toLowerCase() === String(type || '').trim().toLowerCase()
+          );
           if (items.length === 0) {
             items = [
               { Task_No: "1", Check_Item: "Ngoại quan thiết bị", Standard: "Sạch sẽ, không bể mẻ, tem hiệu chuẩn nguyên vẹn" },
@@ -822,10 +821,10 @@
             reader.onload = (e) => {
               const img = new Image();
               img.onload = () => {
-                const scale = Math.min(1, 450 / img.width), canvas = document.createElement('canvas');
+                const scale = Math.min(1, 360 / img.width), canvas = document.createElement('canvas');
                 canvas.width = img.width * scale; canvas.height = img.height * scale;
                 canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL('image/jpeg', 0.5));
+                resolve(canvas.toDataURL('image/jpeg', 0.42));
               };
               img.onerror = reject; img.src = e.target.result;
             };
@@ -837,7 +836,8 @@
           this.loading = true;
           try {
             const base64 = await this.toBase64(file);
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code, equipment_name: this.modal.eq.Equipment_Name, pm_type: this.modal.type, final_result: this.hasFail ? 'Fail' : 'Pass', fail_reason: this.modal.fail_reason, corrective_action: this.modal.corrective_action, performed_by: this.modal.performed_by, checklist: this.modal.items, image_base64: base64 }) });
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code, equipment_name: this.modal.eq.Equipment_Name, pm_type: this.modal.type, final_result: this.hasFail ? 'Fail' : 'Pass', fail_reason: this.modal.fail_reason, corrective_action: this.modal.corrective_action, performed_by: this.modal.performed_by, checklist: this.modal.items, image_base64: base64 }) })).json();
+            if (!data.success) return alert("Lỗi lưu PM: " + (data.error || data.message));
             this.modal.open = false; await this.refresh(); alert("Đã lưu kết quả PM!");
           } finally { this.loading = false; }
         },
@@ -847,7 +847,8 @@
           this.loading = true;
           try {
             const eq = this.equipments.find(e => e.Equipment_Code === this.loanForm.equipment_code);
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'BORROW', ...this.loanForm, equipment_name: eq ? eq.Equipment_Name : '', signature_base64: this.pad.toDataURL(), loan_photo_base64: await this.toBase64(photoFile) }) });
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'BORROW', ...this.loanForm, equipment_name: eq ? eq.Equipment_Name : '', signature_base64: this.pad.toDataURL(), loan_photo_base64: await this.toBase64(photoFile) }) })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
             this.pad.clear(); await this.refresh(); alert("Đã ghi nhận phiếu mượn!");
           } finally { this.loading = false; }
         },
@@ -856,7 +857,8 @@
           const photoFile = document.getElementById('returnPhotoInput').files[0]; if (!photoFile) return alert("Vui lòng chụp ảnh!");
           this.loading = true;
           try {
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'RETURN', loan_id: this.returnModal.loan.Loan_ID, equipment_code: this.returnModal.loan.Equipment_Code, equipment_name: this.returnModal.loan.Equipment_Name, returner_name: this.returnModal.returner_name, return_status: this.returnModal.return_status, return_confirmer: this.returnModal.return_confirmer, return_photo_base64: await this.toBase64(photoFile) }) });
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'RETURN', loan_id: this.returnModal.loan.Loan_ID, equipment_code: this.returnModal.loan.Equipment_Code, equipment_name: this.returnModal.loan.Equipment_Name, returner_name: this.returnModal.returner_name, return_status: this.returnModal.return_status, return_confirmer: this.returnModal.return_confirmer, return_photo_base64: await this.toBase64(photoFile) }) })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
             this.returnModal.open = false; await this.refresh(); alert("Đã xác nhận trả thiết bị!");
           } finally { this.loading = false; }
         },
@@ -866,6 +868,7 @@
           try {
             const cleanAcc = this.newEq.accessories_list.filter(a => a.name.trim() !== '' || a.images.length > 0);
             const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'ADD_EQUIPMENT', role: this.auth.role, submitted_by: this.activeOperator, ...this.newEq, accessories_list: cleanAcc }) })).json();
+            if (!data.success) return alert("Lỗi lưu thiết bị: " + (data.error || data.message));
             this.newEq.eq_images = []; this.newEq.note = ''; this.newEq.accessories_list = [{ name: '', images: [] }]; this.newEq.pm_templates = { Daily: [], Weekly: [], Quarterly: [] };
             this.tab = 'dashboard'; await this.refresh();
             alert(data.pending ? "Đã lưu tạm chờ Master duyệt!" : "Đã thêm thiết bị mới & đồng bộ SharePoint!");
@@ -874,7 +877,11 @@
         async approvePending(p) {
           if (!confirm(`Chấp nhận đưa ${p.Equipment_Code} vào Master List?`)) return;
           this.loading = true;
-          try { await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'APPROVE_PENDING', role: this.auth.role, equipment_code: p.Equipment_Code }) }); await this.refresh(); alert("Đã duyệt!"); } finally { this.loading = false; }
+          try {
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'APPROVE_PENDING', role: this.auth.role, equipment_code: p.Equipment_Code }) })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
+            await this.refresh(); alert("Đã duyệt!");
+          } finally { this.loading = false; }
         },
         async rejectPending(p) {
           if (!confirm(`Từ chối ${p.Equipment_Code}?`)) return;
@@ -886,7 +893,7 @@
           const { eqImages, accessories } = this.parseGalleryData(eq);
           this.editPmTab = 'Daily';
           this.editModal = {
-            open: true, original_code: code,
+            open: true, original_code: code, mediaChanged: false,
             data: {
               equipment_code: code, asset_no: eq.Asset_No || '', equipment_name: eq.Equipment_Name || '',
               owner_dept: eq.Owner_Dept || 'IPQC', date_begin: this.formatDate(eq.Date_Begin), used_place: eq.Used_Place || 'IPQC',
@@ -897,10 +904,10 @@
               eq_images: [...eqImages],
               accessories_list: JSON.parse(JSON.stringify(accessories || [])),
               pm_templates: {
-              Daily: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'daily').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
-              Weekly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'weekly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
-              Quarterly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'quarterly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard }))
-            }
+                Daily: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'daily').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
+                Weekly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'weekly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
+                Quarterly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'quarterly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard }))
+              }
             }
           };
         },
@@ -908,17 +915,26 @@
           this.loading = true;
           try {
             const cleanAcc = (this.editModal.data.accessories_list || []).filter(a => (a.name && a.name.trim() !== '') || (a.images && a.images.length > 0));
-            await fetch(API_URL, {
+            const res = await fetch(API_URL, {
               method: 'POST',
               body: JSON.stringify({
                 action: 'UPDATE_EQUIPMENT',
                 role: this.auth.role,
                 original_code: this.editModal.original_code,
+                media_changed: this.editModal.mediaChanged,
                 ...this.editModal.data,
                 accessories_list: cleanAcc
               })
             });
-            this.editModal.open = false; await this.refresh(); alert("Đã cập nhật thông tin, hình ảnh & nội dung PM!");
+            const data = await res.json();
+            if (!data.success) {
+              alert("Lỗi cập nhật: " + (data.error || data.message || "Không xác định"));
+              await this.refresh();
+              return;
+            }
+            this.editModal.open = false;
+            await this.refresh();
+            alert("Đã cập nhật thông tin, hình ảnh & nội dung PM!");
           } finally { this.loading = false; }
         },
         async deleteEq(eq) {
