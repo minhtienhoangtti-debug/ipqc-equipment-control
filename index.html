@@ -392,7 +392,7 @@
               </div>
             </div>
             <div class="space-y-1.5">
-              <template x-for="(row, idx) in newEq.pm_templates[newPmTab]" :key="idx">
+              <template x-for="(row, idx) in newEq.pm_templates[newPmTab]" :key="newPmTab + '-' + idx">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center bg-white p-2 rounded border">
                   <span class="md:col-span-1 text-xs font-bold text-slate-500 text-center" x-text="'#' + (idx+1)"></span>
                   <input type="text" x-model="row.Check_Item" placeholder="Hạng mục kiểm tra *" class="md:col-span-5 border rounded px-2 py-1 text-xs" />
@@ -616,7 +616,7 @@
             </div>
           </div>
           <div class="space-y-1.5 max-h-44 overflow-y-auto">
-            <template x-for="(row, idx) in (editModal.data.pm_templates?.[editPmTab] || [])" :key="idx">
+            <template x-for="(row, idx) in (editModal.data.pm_templates?.[editPmTab] || [])" :key="editPmTab + '-' + idx">
               <div class="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center bg-white p-1.5 rounded border">
                 <span class="md:col-span-1 text-xs font-bold text-slate-500 text-center" x-text="'#' + (idx+1)"></span>
                 <input type="text" x-model="row.Check_Item" placeholder="Hạng mục kiểm tra" class="md:col-span-5 border rounded px-2 py-1 text-xs" />
@@ -759,10 +759,12 @@
         get pendingCount() { return this.equipments.filter(e => e.pending_daily || e.pending_weekly || e.pending_quarterly).length; },
         get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
         get filteredEquipments() {
-          return this.equipments.filter(e => {
-            const m = (e.Equipment_Code + ' ' + e.Equipment_Name + ' ' + (e.Asset_No || '') + ' ' + (e.Receiver || '') + ' ' + (e.Note || '')).toLowerCase().includes(this.search.toLowerCase());
-            return m && (!this.filterPending || e.pending_daily || e.pending_weekly || e.pending_quarterly);
-          });
+          return this.equipments
+            .filter(e => {
+              const m = (e.Equipment_Code + ' ' + e.Equipment_Name + ' ' + (e.Asset_No || '') + ' ' + (e.Receiver || '') + ' ' + (e.Note || '')).toLowerCase().includes(this.search.toLowerCase());
+              return m && (!this.filterPending || e.pending_daily || e.pending_weekly || e.pending_quarterly);
+            })
+            .sort((a, b) => String(a.Equipment_Code || '').localeCompare(String(b.Equipment_Code || ''), undefined, { numeric: true, sensitivity: 'base' }));
         },
         get hasFail() { return this.modal.items.some(i => i.result === 'Fail'); },
         parseGalleryData(eq) {
@@ -795,7 +797,10 @@
 
         // MỞ CHECKLIST PM TỨC THÌ (0MS)
         openPm(eq, type) {
-          let items = this.templates.filter(r => String(r.Equipment_Code || '').trim() === String(eq.Equipment_Code || '').trim() && String(r.PM_Type || '').trim() === type);
+          let items = this.templates.filter(r =>
+  String(r.Equipment_Code || '').trim().toLowerCase() === String(eq.Equipment_Code || '').trim().toLowerCase() &&
+  String(r.PM_Type || '').trim().toLowerCase() === String(type || '').trim().toLowerCase()
+);
           if (items.length === 0) {
             items = [
               { Task_No: "1", Check_Item: "Ngoại quan thiết bị", Standard: "Sạch sẽ, không bể mẻ, tem hiệu chuẩn nguyên vẹn" },
@@ -892,10 +897,10 @@
               eq_images: [...eqImages],
               accessories_list: JSON.parse(JSON.stringify(accessories || [])),
               pm_templates: {
-                Daily: this.templates.filter(r => String(r.Equipment_Code||'').trim() === code && r.PM_Type === 'Daily').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
-                Weekly: this.templates.filter(r => String(r.Equipment_Code||'').trim() === code && r.PM_Type === 'Weekly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
-                Quarterly: this.templates.filter(r => String(r.Equipment_Code||'').trim() === code && r.PM_Type === 'Quarterly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard }))
-              }
+              Daily: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'daily').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
+              Weekly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'weekly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
+              Quarterly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'quarterly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard }))
+            }
             }
           };
         },
