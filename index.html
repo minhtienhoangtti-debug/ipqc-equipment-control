@@ -55,8 +55,8 @@
     <header class="bg-blue-900 text-white shadow sticky top-0 z-30">
       <div class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div class="text-[10px] md:text-[11px] text-sky-300 font-medium tracking-wide">Developed by Leon Hoang Minh Tien</div>
           <h1 class="font-bold text-base md:text-lg leading-tight">TTI IPQC - Quản Lý Thiết Bị & PM</h1>
+          <div class="text-[10px] md:text-[11px] text-sky-300 font-medium tracking-wide">Developed by Leon Hoang Minh Tien</div>
           <p class="text-[11px] md:text-xs text-blue-200 mt-0.5">
             TK: <strong x-text="auth.username"></strong>
             <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase" :class="auth.role==='master'?'bg-amber-400 text-slate-900':'bg-emerald-500 text-white'" x-text="auth.role==='master' ? 'MASTER' : auth.selectedTech"></span>
