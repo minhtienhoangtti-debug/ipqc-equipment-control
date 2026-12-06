@@ -74,6 +74,7 @@
       </div>
 
       <nav class="bg-blue-950/70 px-2 md:px-4 flex overflow-x-auto gap-1 text-xs md:text-sm">
+        <button @click="tab='overview'" :class="tab==='overview'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">📊 Dashboard</button>
         <button @click="tab='dashboard'" :class="tab==='dashboard'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">1. Master (<span x-text="equipments.length"></span>)</button>
         <button @click="tab='loan'" :class="tab==='loan'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">2. Mượn/Trả (<span x-text="activeLoanCount"></span>)</button>
         <button @click="tab='history'" :class="tab==='history'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">3. Lịch Sử PM</button>
@@ -99,17 +100,17 @@
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" @click="pmFilter = (pmFilter==='Daily' ? 'all' : 'Daily')"
+          <button type="button" @click="goFilter(pmFilter==='Daily' ? 'all' : 'Daily')"
                   :class="pmFilter==='Daily' ? 'bg-blue-700 text-white ring-2 ring-blue-300' : 'bg-white text-blue-800 border border-blue-300'"
                   class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
             PM Daily (<span x-text="pendingDailyCount"></span>)
           </button>
-          <button type="button" @click="pmFilter = (pmFilter==='Weekly' ? 'all' : 'Weekly')"
+          <button type="button" @click="goFilter(pmFilter==='Weekly' ? 'all' : 'Weekly')"
                   :class="pmFilter==='Weekly' ? 'bg-indigo-700 text-white ring-2 ring-indigo-300' : 'bg-white text-indigo-800 border border-indigo-300'"
                   class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
             PM Weekly (<span x-text="pendingWeeklyCount"></span>)
           </button>
-          <button type="button" @click="pmFilter = (pmFilter==='Quarterly' ? 'all' : 'Quarterly')"
+          <button type="button" @click="goFilter(pmFilter==='Quarterly' ? 'all' : 'Quarterly')"
                   :class="pmFilter==='Quarterly' ? 'bg-purple-700 text-white ring-2 ring-purple-300' : 'bg-white text-purple-800 border border-purple-300'"
                   class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
             PM Quarterly (<span x-text="pendingQuarterlyCount"></span>)
@@ -121,11 +122,146 @@
         </div>
       </div>
 
+      <!-- TAB 0: DASHBOARD THỐNG KÊ TỔNG QUAN -->
+      <section x-show="tab==='overview'" class="space-y-4">
+        <!-- Hàng 1: 4 Thẻ KPI Tổng Quan -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div @click="goFilter('all')" class="bg-white p-4 rounded-xl shadow border-l-4 border-blue-600 cursor-pointer hover:bg-blue-50/40">
+            <div class="text-xs font-bold text-slate-500 uppercase">Tổng Thiết Bị</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="stats.total"></div>
+            <div class="text-xs mt-1 flex gap-2">
+              <span class="text-emerald-700 font-bold">OK: <span x-text="stats.ok"></span></span>
+              <span class="text-red-600 font-bold">FAIL: <span x-text="stats.fail"></span></span>
+            </div>
+          </div>
+
+          <div @click="tab='loan'" class="bg-white p-4 rounded-xl shadow border-l-4 border-amber-500 cursor-pointer hover:bg-amber-50/40">
+            <div class="text-xs font-bold text-slate-500 uppercase">Đang Cho Mượn</div>
+            <div class="text-2xl font-extrabold text-amber-600 mt-1" x-text="activeLoanCount"></div>
+            <div class="text-xs text-slate-500 mt-1">Bấm xem Sổ Mượn/Trả →</div>
+          </div>
+
+          <div @click="goFilter('all')" class="bg-white p-4 rounded-xl shadow border-l-4 border-rose-600 cursor-pointer hover:bg-rose-50/40">
+            <div class="text-xs font-bold text-slate-500 uppercase">Cảnh Báo Hiệu Chuẩn</div>
+            <div class="text-2xl font-extrabold text-rose-600 mt-1" x-text="stats.calibDue + stats.calibWarn"></div>
+            <div class="text-xs mt-1 flex gap-2">
+              <span class="text-red-600 font-bold">Đến hạn: <span x-text="stats.calibDue"></span></span>
+              <span class="text-amber-600 font-bold">Sắp tới: <span x-text="stats.calibWarn"></span></span>
+            </div>
+          </div>
+
+          <div @click="goFilter('Daily')" class="bg-white p-4 rounded-xl shadow border-l-4 border-red-600 cursor-pointer hover:bg-red-50/40">
+            <div class="text-xs font-bold text-slate-500 uppercase">Tỉ Lệ Chưa PM Ca <span x-text="meta.currentShift"></span></div>
+            <div class="text-2xl font-extrabold text-red-600 mt-1" x-text="stats.dailyMissedPct + '%'"></div>
+            <div class="text-xs text-slate-600 mt-1">Còn <strong class="text-red-600" x-text="stats.dailyPending"></strong> / <span x-text="stats.dailyTotal"></span> thiết bị Daily</div>
+          </div>
+        </div>
+
+        <!-- Hàng 2: Tiến Độ PM (Daily / Weekly / Quarterly) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-white p-4 rounded-xl shadow space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-blue-900 uppercase">1. Tiến Độ PM Daily (Ca <span x-text="meta.currentShift"></span>)</span>
+              <span class="text-sm font-extrabold text-blue-700" x-text="stats.dailyPct + '%'"></span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+              <div class="bg-blue-600 h-3 rounded-full transition-all" :style="'width:' + stats.dailyPct + '%'"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Đã PM: <strong class="text-emerald-700" x-text="stats.dailyDone"></strong> / <span x-text="stats.dailyTotal"></span></span>
+              <button type="button" @click="goFilter('Daily')" class="text-red-600 font-bold underline">Chưa PM (<span x-text="stats.dailyPending"></span>)</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl shadow space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-indigo-900 uppercase">2. Tiến Độ PM Weekly (Ca <span x-text="pmSettings.weekly_assigned_shift"></span>)</span>
+              <span class="text-sm font-extrabold text-indigo-700" x-text="stats.weeklyPct + '%'"></span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+              <div class="bg-indigo-600 h-3 rounded-full transition-all" :style="'width:' + stats.weeklyPct + '%'"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Đã PM: <strong class="text-emerald-700" x-text="stats.weeklyDone"></strong> / <span x-text="stats.weeklyTotal"></span></span>
+              <button type="button" @click="goFilter('Weekly')" class="text-orange-600 font-bold underline">Chưa PM (<span x-text="stats.weeklyPending"></span>)</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl shadow space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-purple-900 uppercase">3. Tiến Độ PM Quarterly</span>
+              <span class="text-sm font-extrabold text-purple-700" x-text="stats.quarterlyPct + '%'"></span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+              <div class="bg-purple-600 h-3 rounded-full transition-all" :style="'width:' + stats.quarterlyPct + '%'"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Đã PM: <strong class="text-emerald-700" x-text="stats.quarterlyDone"></strong> / <span x-text="stats.quarterlyTotal"></span></span>
+              <button type="button" @click="goFilter('Quarterly')" class="text-purple-700 font-bold underline">Cần PM (<span x-text="stats.quarterlyPending"></span>)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hàng 3: Tỉ Lệ Ca Chưa PM (Ngày vs Đêm) & Phân Bổ Hiệu Chuẩn -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="bg-white p-4 rounded-xl shadow space-y-3">
+            <div class="flex justify-between items-center border-b pb-2">
+              <h3 class="font-bold text-sm text-slate-800">📈 Tỉ Lệ Chưa PM Daily Theo Ca (<span x-text="stats.shiftDays"></span> ngày ghi nhận gần nhất)</h3>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-bold text-amber-800">☀️ Ca Ngày (Leader: <span x-text="pmSettings.day_leader || '-'"></span>)</span>
+                  <span>Chưa PM: <strong class="text-red-600" x-text="stats.dayMissedPct + '%'"></strong> (Đã làm <span x-text="stats.dayDoneCount"></span>/<span x-text="stats.dayExpected"></span> lượt)</span>
+                </div>
+                <div class="w-full bg-red-100 rounded-full h-2.5 overflow-hidden">
+                  <div class="bg-emerald-500 h-2.5 rounded-full" :style="'width:' + (100 - stats.dayMissedPct) + '%'"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-bold text-indigo-800">🌙 Ca Đêm (Leader: <span x-text="pmSettings.night_leader || '-'"></span>)</span>
+                  <span>Chưa PM: <strong class="text-red-600" x-text="stats.nightMissedPct + '%'"></strong> (Đã làm <span x-text="stats.nightDoneCount"></span>/<span x-text="stats.nightExpected"></span> lượt)</span>
+                </div>
+                <div class="w-full bg-red-100 rounded-full h-2.5 overflow-hidden">
+                  <div class="bg-emerald-500 h-2.5 rounded-full" :style="'width:' + (100 - stats.nightMissedPct) + '%'"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl shadow space-y-3">
+            <div class="border-b pb-2">
+              <h3 class="font-bold text-sm text-slate-800">🎯 Tình Trạng Hiệu Chuẩn (Calibration)</h3>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <div class="text-lg font-extrabold text-emerald-700" x-text="stats.calibOk"></div>
+                <div class="font-semibold text-emerald-800">Trong hạn</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                <div class="text-lg font-extrabold text-amber-600" x-text="stats.calibWarn"></div>
+                <div class="font-semibold text-amber-800">Sắp đến hạn</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                <div class="text-lg font-extrabold text-red-600" x-text="stats.calibDue"></div>
+                <div class="font-semibold text-red-800">Đến hạn</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-100 border border-slate-200">
+                <div class="text-lg font-extrabold text-slate-700" x-text="stats.calibNone"></div>
+                <div class="font-semibold text-slate-600">Không HC</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 1: MASTER LIST -->
       <section x-show="tab==='dashboard'">
         <div class="flex flex-wrap gap-2 mb-3 items-center justify-between">
           <input type="text" x-model="search" placeholder="Tìm mã thiết bị, tên máy, mã TS, người quản lý, ghi chú..." class="w-full md:w-96 px-3 py-2 rounded-lg border bg-white text-sm" />
-          <div class="text-xs text-slate-600">Tuần PM: <strong x-text="meta.weekRange"></strong> • Tổng: <strong x-text="filteredEquipments.length"></strong>/<span x-text="equipments.length"></span></div>
+          <div class="text-xs text-slate-600">Tuần PM: <strong x-text="meta.weekRange"></strong> • Hiển thị: <strong x-text="filteredEquipments.length"></strong>/<span x-text="equipments.length"></span></div>
         </div>
 
         <!-- DESKTOP TABLE -->
@@ -321,7 +457,12 @@
               <option value="QM">QM</option><option value="ME">ME</option><option value="PIE">PIE</option><option value="PE">PE</option><option value="SQE">SQE</option><option value="NPI">NPI</option><option value="MQA">MQA</option>
             </select>
             <input type="text" x-model="loanForm.phone_number" required placeholder="Số điện thoại / Ext *" class="border rounded p-2" />
-            <input type="text" x-model="loanForm.loan_confirmer" :readonly="auth.role==='user'" required placeholder="IPQC giao *" class="border rounded p-2 bg-slate-50 font-semibold" />
+            <select x-model="loanForm.loan_confirmer" :disabled="auth.role==='user'" required class="border rounded p-2 bg-slate-50 font-semibold">
+              <option value="">-- Chọn IPQC giao (Techs) * --</option>
+              <template x-for="t in techs" :key="t">
+                <option :value="t" x-text="t"></option>
+              </template>
+            </select>
             <div class="p-2 border rounded bg-blue-50">
               <label class="block text-xs font-bold text-blue-900 mb-1">📷 Ảnh lúc giao mượn *</label>
               <input type="file" id="loanPhotoInput" accept="image/*" capture="environment" required class="text-xs w-full" />
@@ -421,7 +562,6 @@
             <textarea x-model="newEq.note" rows="2" class="w-full border rounded-lg p-2 text-sm"></textarea>
           </div>
 
-          <!-- 1. NHIỀU ẢNH THIẾT BỊ -->
           <div class="md:col-span-2 p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
             <div class="flex justify-between"><label class="text-xs font-bold text-blue-900">📷 1. Hình ảnh Thiết bị *</label><span class="text-xs font-semibold text-blue-700" x-text="newEq.eq_images.length + ' ảnh'"></span></div>
             <input type="file" multiple accept="image/*" @change="addEqPhotos($event)" class="text-xs w-full bg-white p-1.5 rounded border" />
@@ -435,7 +575,6 @@
             </div>
           </div>
 
-          <!-- 2. NHIỀU PHỤ KIỆN -->
           <div class="md:col-span-2 p-3 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
             <div class="flex justify-between items-center">
               <label class="text-xs font-bold text-indigo-900">🧰 2. Danh sách Phụ kiện</label>
@@ -461,7 +600,6 @@
             </template>
           </div>
 
-          <!-- 3. BẢNG NHẬP NỘI DUNG CHECKLIST PM RIÊNG -->
           <div class="md:col-span-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label class="text-xs font-bold text-emerald-900">📋 3. Nội dung Checklist PM riêng (Daily / Weekly / Quarterly)</label>
@@ -761,7 +899,7 @@
         viewMode: window.innerWidth < 768 ? 'mobile' : 'desktop',
         auth: { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' },
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '',
-        tab: 'dashboard', search: '', pmFilter: 'all', loading: false,
+        tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
         meta: { today: '', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
         pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day' },
@@ -787,6 +925,9 @@
             if (this.auth.role === 'user' && this.auth.selectedTech) {
               this.loanForm.loan_confirmer = this.auth.selectedTech;
               this.newEq.registrator = this.auth.selectedTech;
+            } else if (this.auth.role === 'master') {
+              this.loanForm.loan_confirmer = this.auth.displayName;
+              this.newEq.registrator = this.auth.displayName;
             }
           }
           await this.refresh();
@@ -800,6 +941,10 @@
           c.height = c.offsetHeight * ratio;
           c.getContext('2d').scale(ratio, ratio);
           this.pad = new SignaturePad(c, { backgroundColor: 'rgb(255, 255, 255)', penColor: 'rgb(15, 23, 42)' });
+        },
+        goFilter(type) {
+          this.pmFilter = type;
+          this.tab = 'dashboard';
         },
         async savePmSettings() {
           this.loading = true;
@@ -836,7 +981,7 @@
           localStorage.setItem('ipqc_eq_auth', JSON.stringify(this.auth));
           this.loanForm.loan_confirmer = this.tempTech; this.newEq.registrator = this.tempTech;
         },
-        logout() { localStorage.removeItem('ipqc_eq_auth'); this.auth = { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' }; this.tab = 'dashboard'; },
+        logout() { localStorage.removeItem('ipqc_eq_auth'); this.auth = { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' }; this.tab = 'overview'; },
         async refresh() {
           const data = await (await fetch(`${API_URL}?action=dashboard`)).json();
           this.meta = data.meta || this.meta;
@@ -855,6 +1000,62 @@
         get pendingWeeklyCount() { return this.equipments.filter(e => e.pending_weekly).length; },
         get pendingQuarterlyCount() { return this.equipments.filter(e => e.pending_quarterly).length; },
         get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
+        get stats() {
+          const total = this.equipments.length;
+          const ok = this.equipments.filter(e => e.Status === 'Pass').length;
+          const fail = total - ok;
+
+          const calibDue = this.equipments.filter(e => e.calib_state === 'due').length;
+          const calibWarn = this.equipments.filter(e => e.calib_state === 'warning').length;
+          const calibOk = this.equipments.filter(e => e.calib_state === 'ok').length;
+          const calibNone = this.equipments.filter(e => e.calib_state === 'none').length;
+
+          const dailyTotal = this.equipments.filter(e => String(e.PM_Freq).includes('Daily')).length;
+          const dailyPending = this.pendingDailyCount;
+          const dailyDone = Math.max(0, dailyTotal - dailyPending);
+          const dailyPct = dailyTotal ? Math.round((dailyDone / dailyTotal) * 100) : 100;
+          const dailyMissedPct = dailyTotal ? Math.round((dailyPending / dailyTotal) * 100) : 0;
+
+          const weeklyTotal = this.equipments.filter(e => String(e.PM_Freq).includes('Weekly')).length;
+          const weeklyPending = this.pendingWeeklyCount;
+          const weeklyDone = Math.max(0, weeklyTotal - weeklyPending);
+          const weeklyPct = weeklyTotal ? Math.round((weeklyDone / weeklyTotal) * 100) : 100;
+
+          const quarterlyTotal = this.equipments.filter(e => String(e.PM_Freq).includes('Quarterly')).length;
+          const quarterlyPending = this.pendingQuarterlyCount;
+          const quarterlyDone = Math.max(0, quarterlyTotal - quarterlyPending);
+          const quarterlyPct = quarterlyTotal ? Math.round((quarterlyDone / quarterlyTotal) * 100) : 100;
+
+          const dailyHistory = this.history.filter(h => String(h.PM_Type || '').trim() === 'Daily');
+          const uniqueDates = [...new Set(dailyHistory.map(h => this.formatDate(h.Check_Date)).filter(d => d && d !== '-'))].slice(0, 7);
+          const shiftDays = Math.max(1, uniqueDates.length);
+          const dateSet = new Set(uniqueDates.length ? uniqueDates : [this.meta.today]);
+
+          const dayKeys = new Set();
+          const nightKeys = new Set();
+          dailyHistory.forEach(h => {
+            const d = this.formatDate(h.Check_Date);
+            if (!dateSet.has(d)) return;
+            const k = d + '|' + String(h.Equipment_Code || '').trim();
+            if (String(h.Shift || '').trim() === 'Day') dayKeys.add(k);
+            if (String(h.Shift || '').trim() === 'Night') nightKeys.add(k);
+          });
+
+          const expectedPerShift = dailyTotal * shiftDays;
+          const dayDoneCount = Math.min(expectedPerShift, dayKeys.size);
+          const nightDoneCount = Math.min(expectedPerShift, nightKeys.size);
+          const dayMissedPct = expectedPerShift ? Math.round(((expectedPerShift - dayDoneCount) / expectedPerShift) * 100) : 0;
+          const nightMissedPct = expectedPerShift ? Math.round(((expectedPerShift - nightDoneCount) / expectedPerShift) * 100) : 0;
+
+          return {
+            total, ok, fail, calibDue, calibWarn, calibOk, calibNone,
+            dailyTotal, dailyPending, dailyDone, dailyPct, dailyMissedPct,
+            weeklyTotal, weeklyPending, weeklyDone, weeklyPct,
+            quarterlyTotal, quarterlyPending, quarterlyDone, quarterlyPct,
+            shiftDays, dayExpected: expectedPerShift, nightExpected: expectedPerShift,
+            dayDoneCount, nightDoneCount, dayMissedPct, nightMissedPct
+          };
+        },
         get filteredEquipments() {
           return this.equipments
             .filter(e => {
