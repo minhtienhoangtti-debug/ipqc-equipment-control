@@ -54,9 +54,9 @@
   <div x-show="auth.loggedIn && (auth.role === 'master' || auth.selectedTech)">
     <header class="bg-blue-900 text-white shadow sticky top-0 z-30">
       <div class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-       <div>
+        <div>
+          <div class="text-[10px] md:text-[11px] text-sky-300 font-medium tracking-wide">Developed by Leon Hoang Minh Tien</div>
           <h1 class="font-bold text-base md:text-lg leading-tight">TTI IPQC - Quản Lý Thiết Bị & PM</h1>
-         <div class="text-[10px] md:text-[11px] text-sky-300 font-medium tracking-wide">Developed by Leon Hoang Minh Tien</div>
           <p class="text-[11px] md:text-xs text-blue-200 mt-0.5">
             TK: <strong x-text="auth.username"></strong>
             <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase" :class="auth.role==='master'?'bg-amber-400 text-slate-900':'bg-emerald-500 text-white'" x-text="auth.role==='master' ? 'MASTER' : auth.selectedTech"></span>
@@ -68,6 +68,9 @@
             <strong x-text="meta.today"></strong> |
             <span class="px-1.5 py-0.5 rounded font-bold" :class="meta.currentShift === 'Day' ? 'bg-amber-400 text-slate-900' : 'bg-indigo-500 text-white'" x-text="meta.currentShift === 'Day' ? 'DAY' : 'NIGHT'"></span>
           </div>
+          <button @click="guideOpen = true" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-[11px] font-bold">
+            📖 Hướng Dẫn
+          </button>
           <button @click="viewMode = (viewMode==='mobile' ? 'desktop' : 'mobile')" class="px-2.5 py-1 bg-sky-600 rounded-lg text-[11px] font-bold">
             <span x-text="viewMode==='mobile' ? '💻 Máy tính' : '📱 Điện thoại'"></span>
           </button>
@@ -126,7 +129,6 @@
 
       <!-- TAB 0: DASHBOARD THỐNG KÊ TỔNG QUAN -->
       <section x-show="tab==='overview'" class="space-y-4">
-        <!-- Hàng 1: 4 Thẻ KPI Tổng Quan -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div @click="goFilter('all')" class="bg-white p-4 rounded-xl shadow border-l-4 border-blue-600 cursor-pointer hover:bg-blue-50/40">
             <div class="text-xs font-bold text-slate-500 uppercase">Tổng Thiết Bị</div>
@@ -159,7 +161,6 @@
           </div>
         </div>
 
-        <!-- Hàng 2: Tiến Độ PM (Daily / Weekly / Quarterly) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
@@ -204,7 +205,6 @@
           </div>
         </div>
 
-        <!-- Hàng 3: Tỉ Lệ Ca Chưa PM (Ngày vs Đêm) & Phân Bổ Hiệu Chuẩn -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div class="bg-white p-4 rounded-xl shadow space-y-3">
             <div class="flex justify-between items-center border-b pb-2">
@@ -888,6 +888,71 @@
     </div>
   </div>
 
+  <!-- MODAL HƯỚNG DẪN SỬ DỤNG (USER GUIDE CHO NHÂN VIÊN) -->
+  <div x-show="guideOpen" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 md:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-xs md:text-sm text-slate-700">
+      <div class="flex justify-between items-center border-b pb-3 sticky top-0 bg-white">
+        <div>
+          <span class="text-[11px] font-bold uppercase text-emerald-700">TTI IPQC • User Guide</span>
+          <h3 class="font-extrabold text-base md:text-lg text-blue-950">📖 Hướng Dẫn Sử Dụng App Quản Lý Thiết Bị & PM</h3>
+        </div>
+        <button @click="guideOpen=false" class="text-2xl font-bold text-slate-500 hover:text-slate-800">&times;</button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1.5">
+          <h4 class="font-bold text-blue-900">1. Đăng nhập & Chọn tên người sử dụng</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Đăng nhập bằng tài khoản IPQC ca làm việc.</li>
+            <li>Sau khi đăng nhập, <strong>bắt buộc chọn đúng tên của bạn</strong> trong danh sách Techs rồi bấm <strong>Xác Nhận & Vào App</strong>.</li>
+            <li>Nếu đổi người thao tác trong ca, bấm nút <strong>Đổi tên</strong> ngay dưới tiêu đề góc trái.</li>
+            <li>Trên điện thoại, bạn có thể bấm nút <strong>📱 Điện thoại / 💻 Máy tính</strong> ở góc trên bên phải để đổi kiểu hiển thị phù hợp.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 bg-slate-50 border rounded-xl space-y-1.5">
+          <h4 class="font-bold text-slate-900">2. Xem Dashboard & Lọc nhanh thiết bị cần PM</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Tab 📊 Dashboard:</strong> Xem tổng số thiết bị, số máy đang cho mượn, cảnh báo hiệu chuẩn và tiến độ PM Daily / Weekly / Quarterly.</li>
+            <li><strong>Lọc nhanh:</strong> Ở thanh cảnh báo màu đỏ phía trên, bấm vào 1 trong 3 nút <strong>PM Daily</strong>, <strong>PM Weekly</strong> hoặc <strong>PM Quarterly</strong> để lọc đúng các máy chưa PM. Bấm <strong>✕ Hiện tất cả</strong> để bỏ lọc.</li>
+            <li><strong>Xem ảnh & WI:</strong> Bấm nút <strong>📷 Ảnh</strong> để xem ảnh máy & phụ kiện; bấm trực tiếp vào tên thiết bị ở cột <strong>WI Hướng Dẫn PM</strong> để mở tài liệu hướng dẫn.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1.5">
+          <h4 class="font-bold text-emerald-900">3. Thực hiện PM (Daily / Weekly / Quarterly)</h4>
+          <ol class="list-decimal pl-5 space-y-1">
+            <li>Vào tab <strong>1. Master</strong>, tìm đúng mã thiết bị và bấm nút <strong>Daily</strong>, <strong>Weekly</strong> hoặc <strong>Quarterly</strong>.</li>
+            <li>Kiểm tra từng hạng mục và chọn <strong>Pass</strong> hoặc <strong>Fail</strong>. <em>(Nếu có hạng mục Fail, bắt buộc nhập Lý do FAIL và Hành động khắc phục)</em>.</li>
+            <li>Bấm <strong>Choose File</strong> để chụp hoặc đính kèm <strong>hình ảnh bằng chứng</strong> (bắt buộc).</li>
+            <li>Kiểm tra lại tên người thực hiện rồi bấm <strong>Xác Nhận & Gửi</strong>.</li>
+            <li><strong>Lưu ý thời gian:</strong> PM Daily tính theo ca Ngày (07:00–19:00) và ca Đêm (19:00–07:00). PM Weekly tính từ 07:00 Chủ Nhật đến 07:00 Chủ Nhật kế tiếp.</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
+          <h4 class="font-bold text-amber-900">4. Cho mượn & Xác nhận trả thiết bị (Tab 2. Mượn/Trả)</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Khi cho mượn:</strong> Chọn thiết bị sẵn sàng → Nhập tên người mượn, bộ phận, SĐT → Chụp ảnh tình trạng máy lúc giao → Đưa người mượn <strong>ký tên trực tiếp bằng tay</strong> vào ô chữ ký → Bấm <strong>Xác Nhận Cho Mượn</strong>.</li>
+            <li><strong>Khi nhận trả:</strong> Tìm dòng đang mượn ở bảng phía dưới → Bấm <strong>Xác Nhận Trả</strong> → Chọn tình trạng máy (OK hoặc Hư hỏng/Thiếu PK) → Chụp ảnh lúc nhận lại → Bấm <strong>Hoàn Tất</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1.5">
+          <h4 class="font-bold text-indigo-900">5. Xem Lịch sử PM & Đề xuất thiết bị mới</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Tab 3. Lịch Sử PM:</strong> Tra cứu các lượt PM đã thực hiện, bấm <strong>Xem ảnh & Task</strong> để xem lại chi tiết checklist và hình ảnh.</li>
+            <li><strong>Tab + Nhập Mới:</strong> Điền thông tin thiết bị, chọn hình thức hiệu chuẩn (nếu không hiệu chuẩn thì chọn <em>Không hiệu chuẩn</em>), đính kèm ảnh thiết bị và phụ kiện rồi bấm <strong>Gửi Tạm Chờ Master Duyệt</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t">
+        <button type="button" @click="guideOpen=false" class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold text-xs">Đã Hiểu & Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PHÓNG TO ẢNH -->
   <div x-show="previewImg" @click="previewImg=''" class="fixed inset-0 bg-black/85 z-[60] flex items-center justify-center p-4">
     <img :src="previewImg" class="max-h-[90vh] max-w-full rounded-lg shadow-2xl" />
@@ -900,7 +965,7 @@
       return {
         viewMode: window.innerWidth < 768 ? 'mobile' : 'desktop',
         auth: { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' },
-        loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '',
+        loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
         tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
         meta: { today: '', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
