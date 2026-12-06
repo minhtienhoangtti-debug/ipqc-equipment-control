@@ -16,6 +16,7 @@
       <div class="text-center border-b pb-4">
         <div class="text-xs font-bold uppercase tracking-wider text-blue-600">TTI Floor Care • IPQC</div>
         <h1 class="text-xl font-extrabold text-slate-900 mt-1">Đăng Nhập Quản Lý Thiết Bị</h1>
+        <p class="text-[11px] text-slate-400 mt-1 italic">Developed by Leon Hoang Minh Tien</p>
       </div>
       <form @submit.prevent="handleLogin" class="space-y-4 text-sm">
         <div>
@@ -53,7 +54,8 @@
   <div x-show="auth.loggedIn && (auth.role === 'master' || auth.selectedTech)">
     <header class="bg-blue-900 text-white shadow sticky top-0 z-30">
       <div class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div>
+       <div>
+          <div class="text-[10px] md:text-[11px] text-sky-300 font-medium tracking-wide">Developed by Leon Hoang Minh Tien</div>
           <h1 class="font-bold text-base md:text-lg leading-tight">TTI IPQC - Quản Lý Thiết Bị & PM</h1>
           <p class="text-[11px] md:text-xs text-blue-200 mt-0.5">
             TK: <strong x-text="auth.username"></strong>
