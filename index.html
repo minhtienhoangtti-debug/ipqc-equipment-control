@@ -108,7 +108,7 @@
         </div>
       </div>
 
-      <!-- TAB 0: DASHBOARD HIỆU SUẤT PM 2 CA (NGÀY / TUẦN / QUÝ) -->
+      <!-- TAB 0: DASHBOARD HIỆU SUẤT PM 2 CA & CHI TIẾT TỪNG NGÀY TỪ 07/12/2026 -->
       <section x-show="tab==='overview'" class="space-y-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div @click="goFilter('all')" class="bg-white p-4 rounded-xl shadow border-l-4 border-blue-600 cursor-pointer hover:bg-blue-50/40">
@@ -145,7 +145,7 @@
           </div>
         </div>
 
-        <!-- Tiến Độ PM Hiện Tại (Daily / Weekly / Quarterly) -->
+        <!-- Tiến Độ PM Hiện Tại -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
@@ -185,11 +185,76 @@
           </div>
         </div>
 
-        <!-- Bảng So Sánh Hiệu Suất 2 Ca (Ngày vs Đêm) cho Daily, Weekly, Quarterly -->
+        <!-- BẢNG CHI TIẾT TỪNG NGÀY & TỪNG CA TỪ NGÀY BẮT ĐẦU (07/12/2026) -->
         <div class="bg-white p-4 rounded-xl shadow space-y-3 overflow-x-auto">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
-            <h3 class="font-bold text-sm text-slate-800">📈 Hiệu Suất Thực Hiện PM Theo 2 Ca (Ngày vs Đêm)</h3>
-            <span class="text-[11px] text-slate-500">Thống kê trên <strong x-text="stats.shiftDays"></strong> ngày ghi nhận gần nhất & 200 lượt PM mới nhất</span>
+            <h3 class="font-bold text-sm text-blue-950">📅 Chi Tiết Thực Hiện PM Từng Ngày & Từng Ca (Tính từ <span x-text="meta.appStartDate || '2026-12-07'"></span>)</h3>
+            <span class="text-[11px] text-slate-500">Bấm vào từng Ca để xem máy còn thiếu, làm PM bù hoặc Admin sửa dữ liệu</span>
+          </div>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-800 text-white uppercase">
+                <th class="p-2.5 border border-slate-700 w-32">Ngày</th>
+                <th class="p-2.5 border border-slate-700">☀️ Ca Ngày (07:00 - 19:00) • Leader: <span x-text="pmSettings.day_leader || '-'"></span></th>
+                <th class="p-2.5 border border-slate-700">🌙 Ca Đêm (19:00 - 07:00) • Leader: <span x-text="pmSettings.night_leader || '-'"></span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              <template x-for="row in dailyBreakdown" :key="row.date">
+                <tr class="hover:bg-slate-50">
+                  <td class="p-2.5 border font-bold text-slate-800 whitespace-nowrap">
+                    <div x-text="row.date"></div>
+                    <span x-show="row.date === (meta.shiftDate || meta.today)" class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px]">Hôm nay</span>
+                  </td>
+
+                  <!-- CỘT CA NGÀY -->
+                  <td class="p-2.5 border">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="px-2 py-0.5 rounded-full font-bold text-[11px]"
+                              :class="row.day.missingCount === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'"
+                              x-text="row.day.missingCount === 0 ? '✓ Đủ Daily (' + row.day.doneDaily + '/' + row.day.totalDaily + ')' : '● Thiếu ' + row.day.missingCount + '/' + row.day.totalDaily + ' Daily'"></span>
+                        <span x-show="row.day.weeklyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]" x-text="'Weekly: ' + row.day.weeklyCount"></span>
+                        <span x-show="row.day.quarterlyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]" x-text="'Quarterly: ' + row.day.quarterlyCount"></span>
+                      </div>
+                      <button type="button" @click="openShiftDetail(row.date, 'Day')"
+                              class="px-2.5 py-1 rounded text-[11px] font-bold"
+                              :class="row.day.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'"
+                              x-text="row.day.missingCount > 0 ? 'Xem & Bù (' + row.day.missingCount + ')' : 'Xem / Sửa'"></button>
+                    </div>
+                  </td>
+
+                  <!-- CỘT CA ĐÊM -->
+                  <td class="p-2.5 border">
+                    <template x-if="row.nightNotStarted">
+                      <span class="text-slate-400 italic">Chưa đến ca Đêm</span>
+                    </template>
+                    <template x-if="!row.nightNotStarted">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span class="px-2 py-0.5 rounded-full font-bold text-[11px]"
+                                :class="row.night.missingCount === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'"
+                                x-text="row.night.missingCount === 0 ? '✓ Đủ Daily (' + row.night.doneDaily + '/' + row.night.totalDaily + ')' : '● Thiếu ' + row.night.missingCount + '/' + row.night.totalDaily + ' Daily'"></span>
+                          <span x-show="row.night.weeklyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]" x-text="'Weekly: ' + row.night.weeklyCount"></span>
+                          <span x-show="row.night.quarterlyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]" x-text="'Quarterly: ' + row.night.quarterlyCount"></span>
+                        </div>
+                        <button type="button" @click="openShiftDetail(row.date, 'Night')"
+                                class="px-2.5 py-1 rounded text-[11px] font-bold"
+                                :class="row.night.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'"
+                                x-text="row.night.missingCount > 0 ? 'Xem & Bù (' + row.night.missingCount + ')' : 'Xem / Sửa'"></button>
+                      </div>
+                    </template>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Bảng Tổng Hợp Hiệu Suất 2 Ca -->
+        <div class="bg-white p-4 rounded-xl shadow space-y-3 overflow-x-auto">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+            <h3 class="font-bold text-sm text-slate-800">📈 Tổng Hợp Hiệu Suất Thực Hiện PM Theo 2 Ca (Từ <span x-text="meta.appStartDate || '2026-12-07'"></span>)</h3>
           </div>
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -451,18 +516,18 @@
         </div>
       </section>
 
-      <!-- TAB 3: LỊCH SỬ PM (TRACKING ĐÚNG HẠN / TRỄ HẠN / LÀM LẠI) -->
+      <!-- TAB 3: LỊCH SỬ PM (ADMIN CÓ QUYỀN SỬA / XÓA) -->
       <section x-show="tab==='history'" class="bg-white rounded-xl shadow overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-800 text-white uppercase">
               <th class="p-3">Ngày / Ca PM</th><th class="p-3">Mã Thiết Bị</th><th class="p-3">Loại PM</th>
               <th class="p-3">Kết Quả</th><th class="p-3">Trạng Thái / Giờ Ghi Nhận</th><th class="p-3">Ghi Chú Lỗi</th>
-              <th class="p-3">Người Thực Hiện</th><th class="p-3 text-right">Chi Tiết</th>
+              <th class="p-3">Người Thực Hiện</th><th class="p-3 text-right">Thao Tác</th>
             </tr>
           </thead>
           <tbody class="divide-y">
-            <template x-for="(h, i) in history" :key="i">
+            <template x-for="(h, i) in history" :key="h._row || i">
               <tr>
                 <td class="p-3 font-semibold" x-text="formatDate(h.Check_Date) + ' (' + h.Shift + ')'"></td>
                 <td class="p-3 font-bold text-red-600" x-text="h.Equipment_Code"></td>
@@ -477,7 +542,15 @@
                 </td>
                 <td class="p-3" x-text="h.Fail_Reason || '-'"></td>
                 <td class="p-3" x-text="h.Performed_By"></td>
-                <td class="p-3 text-right"><button type="button" @click="openPmDetail(h)" class="px-2.5 py-1 bg-blue-600 text-white rounded font-bold">Xem ảnh & Task</button></td>
+                <td class="p-3 text-right whitespace-nowrap space-x-1">
+                  <button type="button" @click="openPmDetail(h)" class="px-2 py-1 bg-blue-600 text-white rounded font-bold">Xem</button>
+                  <template x-if="auth.role==='master'">
+                    <span class="inline-flex gap-1">
+                      <button type="button" @click="openEditPmRecord(h)" class="px-2 py-1 bg-amber-500 text-white rounded font-bold">Sửa</button>
+                      <button type="button" @click="deletePmRecord(h)" class="px-2 py-1 bg-red-600 text-white rounded font-bold">Xóa</button>
+                    </span>
+                  </template>
+                </td>
               </tr>
             </template>
           </tbody>
@@ -632,25 +705,132 @@
           <div class="p-3 bg-purple-50 border rounded-xl space-y-2.5">
             <label class="block text-xs font-bold text-purple-900">🗓️ Cài Đặt PM Quý (Thời gian thực hiện 1 tuần: 07:00 CN → 07:00 CN kế tiếp)</label>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold mb-0.5">Leader PM Quý</label>
-                <select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold mb-0.5">Ca phụ trách</label>
-                <select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold mb-0.5">Chủ Nhật bắt đầu PM Quý</label>
-                <input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white" />
-              </div>
+              <div><label class="block text-[11px] font-semibold mb-0.5">Leader PM Quý</label><select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
+              <div><label class="block text-[11px] font-semibold mb-0.5">Ca phụ trách</label><select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select></div>
+              <div><label class="block text-[11px] font-semibold mb-0.5">Chủ Nhật bắt đầu PM Quý</label><input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white" /></div>
             </div>
-            <p class="text-[11px] text-purple-700">Hệ thống sẽ tự gửi mail <strong>nhắc trước 1 tuần</strong> (vào CN tuần trước đó) và gửi <strong>mail kết quả / Alert</strong> sau khi kết thúc 1 tuần thực hiện.</p>
+            <p class="text-[11px] text-purple-700">Hệ thống tự gửi mail <strong>nhắc trước 1 tuần</strong> (vào CN tuần trước đó) và gửi <strong>mail kết quả / Alert</strong> sau khi kết thúc 1 tuần thực hiện.</p>
           </div>
           <button type="submit" :disabled="loading" class="w-full py-2.5 bg-emerald-600 text-white font-bold rounded-lg">💾 Lưu Cài Đặt</button>
         </form>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL CHI TIẾT NGÀY & CA (XEM MÁY THIẾU, PM BÙ NGAY & ADMIN SỬA BẢN GHI) -->
+  <div x-show="shiftDetailModal.open" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <div>
+          <h3 class="font-bold text-base text-blue-950">
+            📋 Chi Tiết PM Ngày <span class="text-red-600" x-text="shiftDetailModal.date"></span> —
+            <span x-text="shiftDetailModal.shift === 'Day' ? '☀️ Ca Ngày (Day)' : '🌙 Ca Đêm (Night)'"></span>
+          </h3>
+          <p class="text-xs text-slate-500">Chưa PM Daily: <strong class="text-red-600" x-text="shiftDetailModal.missingEqs.length"></strong> • Đã ghi nhận: <strong class="text-emerald-700" x-text="shiftDetailModal.doneRecords.length"></strong> lượt</p>
+        </div>
+        <button @click="shiftDetailModal.open=false" class="text-2xl font-bold">&times;</button>
+      </div>
+
+      <!-- 1. Danh sách máy CHƯA PM Daily -->
+      <div class="space-y-2">
+        <h4 class="font-bold text-xs text-red-800 bg-red-50 px-3 py-1.5 rounded-lg border border-red-200">1. Thiết bị CHƯA PM Daily (<span x-text="shiftDetailModal.missingEqs.length"></span>)</h4>
+        <div x-show="shiftDetailModal.missingEqs.length === 0" class="text-xs text-emerald-700 font-semibold px-2">✓ Đã hoàn thành 100% PM Daily cho ca này!</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto" x-show="shiftDetailModal.missingEqs.length > 0">
+          <template x-for="eq in shiftDetailModal.missingEqs" :key="eq.Equipment_Code">
+            <div class="p-2 border rounded-lg bg-amber-50/60 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold text-red-600" x-text="eq.Equipment_Code"></div>
+                <div class="truncate text-slate-700" x-text="eq.Equipment_Name"></div>
+              </div>
+              <button type="button" @click="openLatePmForShift(eq, 'Daily', shiftDetailModal.date, shiftDetailModal.shift)"
+                      class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-bold shrink-0">PM bù ngay</button>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- 2. Danh sách bản ghi ĐÃ PM trong ca -->
+      <div class="space-y-2">
+        <h4 class="font-bold text-xs text-emerald-900 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">2. Bản ghi ĐÃ PM trong ca (<span x-text="shiftDetailModal.doneRecords.length"></span>)</h4>
+        <div x-show="shiftDetailModal.doneRecords.length === 0" class="text-xs text-slate-500 px-2">Chưa có bản ghi nào trong ca này.</div>
+        <div class="overflow-x-auto max-h-60 overflow-y-auto" x-show="shiftDetailModal.doneRecords.length > 0">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead><tr class="bg-slate-100 text-slate-700 uppercase"><th class="p-2 border">Mã TB</th><th class="p-2 border">Loại</th><th class="p-2 border">KQ</th><th class="p-2 border">Trạng Thái</th><th class="p-2 border">KTV</th><th class="p-2 border text-right">Thao Tác</th></tr></thead>
+            <tbody>
+              <template x-for="r in shiftDetailModal.doneRecords" :key="r._row">
+                <tr class="hover:bg-slate-50">
+                  <td class="p-2 border font-bold text-red-600" x-text="r.Equipment_Code"></td>
+                  <td class="p-2 border" x-text="r.PM_Type"></td>
+                  <td class="p-2 border font-bold" :class="r.Final_Result==='Pass'?'text-emerald-600':'text-red-600'" x-text="r.Final_Result"></td>
+                  <td class="p-2 border"><span x-text="r.PM_Status || 'Đúng hạn'"></span><div x-show="r.Late_Reason" class="text-[10px] text-amber-800" x-text="r.Late_Reason"></div></td>
+                  <td class="p-2 border" x-text="r.Performed_By"></td>
+                  <td class="p-2 border text-right whitespace-nowrap space-x-1">
+                    <button type="button" @click="openPmDetail(r)" class="px-2 py-0.5 bg-blue-600 text-white rounded font-bold">Xem</button>
+                    <template x-if="auth.role==='master'">
+                      <span class="inline-flex gap-1">
+                        <button type="button" @click="openEditPmRecord(r)" class="px-2 py-0.5 bg-amber-500 text-white rounded font-bold">Sửa</button>
+                        <button type="button" @click="deletePmRecord(r)" class="px-2 py-0.5 bg-red-600 text-white rounded font-bold">Xóa</button>
+                      </span>
+                    </template>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ADMIN SỬA TOÀN BỘ NỘI DUNG BẢN GHI PM -->
+  <div x-show="editPmModal.open" class="fixed inset-0 bg-black/75 z-[55] flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-xl max-w-2xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base text-amber-800">✏️ Admin Chỉnh Sửa Bản Ghi PM: <span class="text-red-600" x-text="editPmModal.data.equipment_code"></span></h3>
+        <button @click="editPmModal.open=false" class="text-2xl font-bold">&times;</button>
+      </div>
+      <form @submit.prevent="submitEditPmRecord" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+        <div><label class="font-semibold block mb-0.5">Ngày PM *</label><input type="date" x-model="editPmModal.data.check_date" required class="w-full border rounded p-1.5" /></div>
+        <div><label class="font-semibold block mb-0.5">Ca PM *</label><select x-model="editPmModal.data.shift" class="w-full border rounded p-1.5"><option value="Day">Day (Ca Ngày)</option><option value="Night">Night (Ca Đêm)</option></select></div>
+        <div><label class="font-semibold block mb-0.5">Loại PM *</label><select x-model="editPmModal.data.pm_type" class="w-full border rounded p-1.5"><option value="Daily">Daily</option><option value="Weekly">Weekly</option><option value="Quarterly">Quarterly</option></select></div>
+        <div><label class="font-semibold block mb-0.5">Kết quả tổng *</label><select x-model="editPmModal.data.final_result" class="w-full border rounded p-1.5"><option value="Pass">Pass</option><option value="Fail">Fail</option></select></div>
+        <div><label class="font-semibold block mb-0.5">Trạng thái PM</label><input type="text" x-model="editPmModal.data.pm_status" placeholder="Đúng hạn / Trễ hạn / Làm lại..." class="w-full border rounded p-1.5" /></div>
+        <div><label class="font-semibold block mb-0.5">Người thực hiện *</label>
+          <select x-model="editPmModal.data.performed_by" required class="w-full border rounded p-1.5 bg-white">
+            <option :value="editPmModal.data.performed_by" x-text="editPmModal.data.performed_by"></option>
+            <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
+          </select>
+        </div>
+        <div class="md:col-span-2"><label class="font-semibold block mb-0.5">Lý do trễ hạn / làm lại</label><input type="text" x-model="editPmModal.data.late_reason" class="w-full border rounded p-1.5" /></div>
+        <div><label class="font-semibold block mb-0.5">Lý do FAIL (nếu có)</label><input type="text" x-model="editPmModal.data.fail_reason" class="w-full border rounded p-1.5" /></div>
+        <div><label class="font-semibold block mb-0.5">Hành động khắc phục</label><input type="text" x-model="editPmModal.data.corrective_action" class="w-full border rounded p-1.5" /></div>
+
+        <div class="md:col-span-2 p-2.5 bg-slate-50 border rounded-lg space-y-1.5">
+          <div class="font-bold text-slate-700">Chi tiết Checklist đã kiểm tra:</div>
+          <div class="space-y-1.5 max-h-44 overflow-y-auto">
+            <template x-for="(item, idx) in editPmModal.data.checklist" :key="idx">
+              <div class="p-2 bg-white border rounded flex justify-between items-center gap-2">
+                <div><div class="font-bold" x-text="(item.Task_No||(idx+1))+'. '+item.Check_Item"></div><div class="text-slate-500 text-[11px]" x-text="item.Standard"></div></div>
+                <div class="flex gap-1 shrink-0">
+                  <button type="button" @click="item.result='Pass'" :class="item.result==='Pass'?'bg-emerald-600 text-white':'bg-white border'" class="px-2 py-0.5 rounded font-bold">Pass</button>
+                  <button type="button" @click="item.result='Fail'" :class="item.result==='Fail'?'bg-red-600 text-white':'bg-white border'" class="px-2 py-0.5 rounded font-bold">Fail</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 p-2 bg-blue-50 border rounded">
+          <label class="block font-bold text-blue-900 mb-1">📷 Thay đổi ảnh bằng chứng (bỏ trống nếu giữ nguyên ảnh cũ)</label>
+          <input type="file" id="editPmPhoto" accept="image/*" class="text-xs w-full" />
+        </div>
+
+        <div class="md:col-span-2 flex justify-end gap-2 pt-2 border-t">
+          <button type="button" @click="editPmModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
+          <button type="submit" :disabled="loading" class="px-4 py-1.5 bg-amber-600 text-white font-bold rounded" x-text="loading?'Đang lưu...':'Lưu Chỉnh Sửa'"></button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL THƯ VIỆN ẢNH -->
@@ -680,7 +860,7 @@
     </div>
   </div>
 
-  <!-- MODAL CHECKLIST PM (HỖ TRỢ ĐÚNG HẠN / LÀM BÙ TRỄ HẠN / LÀM LẠI RE-PM) -->
+  <!-- MODAL CHECKLIST PM -->
   <div x-show="modal.open" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-xl max-w-xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
@@ -699,21 +879,9 @@
           </div>
 
           <div x-show="modal.pm_mode !== 'On-time'" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5 border-t border-slate-300">
-            <div>
-              <label class="block font-semibold text-slate-700 mb-0.5">Ngày cần PM bù / làm lại *</label>
-              <input type="date" x-model="modal.pm_date" :max="meta.today" :required="modal.pm_mode !== 'On-time'" class="w-full border rounded p-1.5 bg-white" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-0.5">Ca thực hiện *</label>
-              <select x-model="modal.pm_shift" class="w-full border rounded p-1.5 bg-white">
-                <option value="Day">Ca Ngày (07:00 - 19:00)</option>
-                <option value="Night">Ca Đêm (19:00 - 07:00)</option>
-              </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block font-semibold text-amber-800 mb-0.5">Lý do trễ hạn / làm lại *</label>
-              <input type="text" x-model="modal.late_reason" :required="modal.pm_mode !== 'On-time'" placeholder="VD: Ca trước quên PM / Làm lại sau khi sửa máy..." class="w-full border border-amber-400 rounded p-1.5 bg-white" />
-            </div>
+            <div><label class="block font-semibold text-slate-700 mb-0.5">Ngày cần PM bù / làm lại *</label><input type="date" x-model="modal.pm_date" :min="meta.appStartDate || '2026-12-07'" :max="meta.today" :required="modal.pm_mode !== 'On-time'" class="w-full border rounded p-1.5 bg-white" /></div>
+            <div><label class="block font-semibold text-slate-700 mb-0.5">Ca thực hiện *</label><select x-model="modal.pm_shift" class="w-full border rounded p-1.5 bg-white"><option value="Day">Ca Ngày (07:00 - 19:00)</option><option value="Night">Ca Đêm (19:00 - 07:00)</option></select></div>
+            <div class="sm:col-span-2"><label class="block font-semibold text-amber-800 mb-0.5">Lý do trễ hạn / làm lại *</label><input type="text" x-model="modal.late_reason" :required="modal.pm_mode !== 'On-time'" placeholder="VD: Ca trước quên PM / Làm lại sau khi sửa máy..." class="w-full border border-amber-400 rounded p-1.5 bg-white" /></div>
           </div>
         </div>
 
@@ -849,7 +1017,7 @@
   </div>
 
   <!-- MODAL XEM CHI TIẾT TASK PM -->
-  <div x-show="pmDetailModal.open" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div x-show="pmDetailModal.open" class="fixed inset-0 bg-black/70 z-[55] flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-xl max-w-2xl w-full p-5 space-y-3 shadow-2xl">
       <div class="flex justify-between items-center border-b pb-2">
         <div>
@@ -879,7 +1047,7 @@
     </div>
   </div>
 
-  <!-- MODAL HƯỚNG DẪN SỬ DỤNG (USER GUIDE) -->
+  <!-- MODAL HƯỚNG DẪN SỬ DỤNG -->
   <div x-show="guideOpen" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-5 md:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-xs md:text-sm text-slate-700">
       <div class="flex justify-between items-center border-b pb-3 sticky top-0 bg-white">
@@ -898,7 +1066,7 @@
           <h4 class="font-bold text-emerald-900">2. Thực hiện PM (Đúng hạn / Làm bù Trễ hạn / Làm lại)</h4>
           <ul class="list-disc pl-5 space-y-1">
             <li>Vào tab <strong>1. Master</strong>, bấm nút <strong>Daily / Weekly / Quarterly</strong> của thiết bị.</li>
-            <li>Mặc định ở chế độ <strong>Đúng hạn</strong>. Nếu làm bù cho ngày/ca trước bị quên, chọn <strong>Làm bù (Trễ hạn)</strong> → chọn đúng Ngày, Ca và nhập Lý do. Nếu làm lại sau khi sửa máy FAIL, chọn <strong>Làm lại (Re-PM)</strong>.</li>
+            <li>Nếu làm bù cho ngày/ca trước bị quên, có thể bấm thẳng vào ca đó ở bảng <strong>Chi Tiết Từng Ngày</strong> trên Dashboard rồi chọn <strong>PM bù ngay</strong>, hoặc chọn chế độ <strong>Làm bù (Trễ hạn)</strong> khi mở PM.</li>
             <li>Đánh giá Pass/Fail, chụp ảnh bằng chứng rồi bấm <strong>Xác Nhận & Gửi</strong>.</li>
           </ul>
         </div>
@@ -926,10 +1094,12 @@
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
         tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
-        meta: { today: '', shiftDate: '', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
+        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
         pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '' },
         techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [], pad: null,
         modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '', pm_mode: 'On-time', pm_date: '', pm_shift: 'Day', late_reason: '' },
+        shiftDetailModal: { open: false, date: '', shift: 'Day', missingEqs: [], doneRecords: [] },
+        editPmModal: { open: false, data: { row_index: 0, equipment_code: '', check_date: '', shift: 'Day', pm_type: 'Daily', final_result: 'Pass', fail_reason: '', corrective_action: '', performed_by: '', pm_status: 'Đúng hạn', late_reason: '', checklist: [] } },
         returnModal: { open: false, loan: null, returner_name: '', return_confirmer: '', return_status: 'Đã trả (OK)' },
         editModal: { open: false, original_code: '', mediaChanged: false, data: {} },
         pmDetailModal: { open: false, record: null, checklist: [] },
@@ -1025,6 +1195,9 @@
           this.pendingEquipments = data.pendingEquipments || [];
           this.loans = data.loans || [];
           this.history = data.history || [];
+          if (this.shiftDetailModal.open) {
+            this.openShiftDetail(this.shiftDetailModal.date, this.shiftDetailModal.shift);
+          }
         },
         formatDate(val) { return val ? String(val).split('T')[0] : '-'; },
         get activeOperator() { return this.auth.role === 'master' ? this.auth.displayName : this.auth.selectedTech; },
@@ -1033,6 +1206,120 @@
         get pendingWeeklyCount() { return this.equipments.filter(e => e.pending_weekly).length; },
         get pendingQuarterlyCount() { return this.equipments.filter(e => e.pending_quarterly).length; },
         get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
+
+        // BẢNG CHI TIẾT TỪNG NGÀY TỪ 2026-12-07 ĐẾN HÔM NAY
+        get dailyBreakdown() {
+          const startStr = this.meta.appStartDate || '2026-12-07';
+          const endStr = this.meta.shiftDate || this.meta.today;
+          if (!endStr) return [];
+          const dailyEqs = this.equipments.filter(e => String(e.PM_Freq).includes('Daily'));
+          const totalDaily = dailyEqs.length;
+
+          const startMs = Date.parse(startStr + 'T00:00:00Z');
+          const endMs = Date.parse(endStr + 'T00:00:00Z');
+          if (isNaN(startMs) || isNaN(endMs) || endMs < startMs) return [];
+
+          const rows = [];
+          for (let ms = endMs; ms >= startMs; ms -= 86400000) {
+            const dStr = new Date(ms).toISOString().split('T')[0];
+            const calcShift = (sh) => {
+              const recs = this.history.filter(h => this.formatDate(h.Check_Date) === dStr && String(h.Shift || '').trim() === sh);
+              const doneDailyCodes = new Set(recs.filter(r => String(r.PM_Type || '').trim() === 'Daily').map(r => String(r.Equipment_Code || '').trim()));
+              const doneDaily = dailyEqs.filter(e => doneDailyCodes.has(String(e.Equipment_Code || '').trim())).length;
+              return {
+                totalDaily, doneDaily, missingCount: Math.max(0, totalDaily - doneDaily),
+                weeklyCount: recs.filter(r => String(r.PM_Type || '').trim() === 'Weekly').length,
+                quarterlyCount: recs.filter(r => String(r.PM_Type || '').trim() === 'Quarterly').length
+              };
+            };
+            rows.push({
+              date: dStr,
+              day: calcShift('Day'),
+              night: calcShift('Night'),
+              nightNotStarted: (dStr === endStr && this.meta.currentShift === 'Day')
+            });
+          }
+          return rows;
+        },
+
+        openShiftDetail(dateStr, shift) {
+          const dailyEqs = this.equipments
+            .filter(e => String(e.PM_Freq).includes('Daily'))
+            .sort((a, b) => String(a.Equipment_Code || '').localeCompare(String(b.Equipment_Code || ''), undefined, { numeric: true, sensitivity: 'base' }));
+          const doneRecords = this.history.filter(h => this.formatDate(h.Check_Date) === dateStr && String(h.Shift || '').trim() === shift);
+          const doneDailyCodes = new Set(doneRecords.filter(r => String(r.PM_Type || '').trim() === 'Daily').map(r => String(r.Equipment_Code || '').trim()));
+          const missingEqs = dailyEqs.filter(e => !doneDailyCodes.has(String(e.Equipment_Code || '').trim()));
+          this.shiftDetailModal = { open: true, date: dateStr, shift, missingEqs, doneRecords };
+        },
+
+        openLatePmForShift(eq, type, dateStr, shift) {
+          this.openPm(eq, type);
+          const isCurrentShift = (dateStr === (this.meta.shiftDate || this.meta.today) && shift === this.meta.currentShift);
+          if (!isCurrentShift) {
+            this.modal.pm_mode = 'Late';
+            this.modal.pm_date = dateStr;
+            this.modal.pm_shift = shift;
+            this.modal.late_reason = `PM bù cho ca ${shift === 'Day' ? 'Ngày' : 'Đêm'} ngày ${dateStr}`;
+          }
+        },
+
+        openEditPmRecord(rec) {
+          let parsed = [];
+          try { parsed = rec.Checklist_Detail ? JSON.parse(rec.Checklist_Detail) : []; } catch (e) {}
+          this.editPmModal = {
+            open: true,
+            data: {
+              row_index: rec._row,
+              equipment_code: rec.Equipment_Code,
+              check_date: this.formatDate(rec.Check_Date),
+              shift: rec.Shift || 'Day',
+              pm_type: rec.PM_Type || 'Daily',
+              final_result: rec.Final_Result || 'Pass',
+              fail_reason: rec.Fail_Reason || '',
+              corrective_action: rec.Corrective_Action || '',
+              performed_by: rec.Performed_By || '',
+              pm_status: rec.PM_Status || 'Đúng hạn',
+              late_reason: rec.Late_Reason || '',
+              checklist: JSON.parse(JSON.stringify(parsed))
+            }
+          };
+        },
+
+        async submitEditPmRecord() {
+          this.loading = true;
+          try {
+            const fileEl = document.getElementById('editPmPhoto');
+            const newImg = (fileEl && fileEl.files && fileEl.files[0]) ? await this.toBase64(fileEl.files[0]) : '';
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'UPDATE_PM_RECORD',
+                role: this.auth.role,
+                ...this.editPmModal.data,
+                image_base64: newImg
+              })
+            })).json();
+            if (!data.success) return alert("Lỗi sửa bản ghi PM: " + (data.error || data.message));
+            if (fileEl) fileEl.value = '';
+            this.editPmModal.open = false;
+            await this.refresh();
+            alert("Đã cập nhật bản ghi PM!");
+          } finally { this.loading = false; }
+        },
+
+        async deletePmRecord(rec) {
+          if (!confirm(`XÓA bản ghi PM ${rec.PM_Type} của ${rec.Equipment_Code} (${this.formatDate(rec.Check_Date)} - ${rec.Shift})?`)) return;
+          this.loading = true;
+          try {
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'DELETE_PM_RECORD', role: this.auth.role, row_index: rec._row, equipment_code: rec.Equipment_Code })
+            })).json();
+            if (!data.success) return alert("Lỗi xóa: " + (data.error || data.message));
+            await this.refresh();
+          } finally { this.loading = false; }
+        },
+
         get stats() {
           const total = this.equipments.length;
           const ok = this.equipments.filter(e => e.Status === 'Pass').length;
@@ -1055,29 +1342,25 @@
           const quarterlyDone = Math.max(0, quarterlyTotal - quarterlyPending);
           const quarterlyPct = quarterlyTotal ? Math.round((quarterlyDone / quarterlyTotal) * 100) : 100;
 
-          const dailyHistory = this.history.filter(h => String(h.PM_Type || '').trim() === 'Daily');
-          const uniqueDates = [...new Set(dailyHistory.map(h => this.formatDate(h.Check_Date)).filter(d => d && d !== '-'))].slice(0, 7);
-          const shiftDays = Math.max(1, uniqueDates.length);
-          const dateSet = new Set(uniqueDates.length ? uniqueDates : [this.meta.today]);
-
-          const dayKeys = new Set(), nightKeys = new Set();
-          dailyHistory.forEach(h => {
-            const d = this.formatDate(h.Check_Date);
-            if (!dateSet.has(d)) return;
-            const k = d + '|' + String(h.Equipment_Code || '').trim();
-            if (String(h.Shift || '').trim() === 'Day') dayKeys.add(k);
-            if (String(h.Shift || '').trim() === 'Night') nightKeys.add(k);
+          // Tính hiệu suất 2 ca đúng theo bảng dailyBreakdown (từ 2026-12-07 đến hôm nay)
+          const rows = this.dailyBreakdown;
+          let dayExpected = 0, dayDoneCount = 0, nightExpected = 0, nightDoneCount = 0;
+          rows.forEach(r => {
+            dayExpected += r.day.totalDaily;
+            dayDoneCount += r.day.doneDaily;
+            if (!r.nightNotStarted) {
+              nightExpected += r.night.totalDaily;
+              nightDoneCount += r.night.doneDaily;
+            }
           });
+          const dayMissedPct = dayExpected ? Math.round(((dayExpected - dayDoneCount) / dayExpected) * 100) : 0;
+          const nightMissedPct = nightExpected ? Math.round(((nightExpected - nightDoneCount) / nightExpected) * 100) : 0;
 
-          const expectedPerShift = dailyTotal * shiftDays;
-          const dayDoneCount = Math.min(expectedPerShift, dayKeys.size);
-          const nightDoneCount = Math.min(expectedPerShift, nightKeys.size);
-          const dayMissedPct = expectedPerShift ? Math.round(((expectedPerShift - dayDoneCount) / expectedPerShift) * 100) : 0;
-          const nightMissedPct = expectedPerShift ? Math.round(((expectedPerShift - nightDoneCount) / expectedPerShift) * 100) : 0;
-
+          const startStr = this.meta.appStartDate || '2026-12-07';
           let lateCount = 0, rePmCount = 0, dayWeeklyCount = 0, nightWeeklyCount = 0, dayQuarterlyCount = 0, nightQuarterlyCount = 0;
           let dayOnTime = 0, dayLate = 0, nightOnTime = 0, nightLate = 0;
           this.history.forEach(h => {
+            if (this.formatDate(h.Check_Date) < startStr) return;
             const st = String(h.PM_Status || 'Đúng hạn');
             const sh = String(h.Shift || '').trim();
             const tp = String(h.PM_Type || '').trim();
@@ -1101,8 +1384,7 @@
             dailyTotal, dailyPending, dailyDone, dailyPct,
             weeklyTotal, weeklyPending, weeklyDone, weeklyPct,
             quarterlyTotal, quarterlyPending, quarterlyDone, quarterlyPct,
-            shiftDays, dayExpected: expectedPerShift, nightExpected: expectedPerShift,
-            dayDoneCount, nightDoneCount, dayMissedPct, nightMissedPct,
+            dayExpected, nightExpected, dayDoneCount, nightDoneCount, dayMissedPct, nightMissedPct,
             dayWeeklyCount, nightWeeklyCount, dayQuarterlyCount, nightQuarterlyCount,
             dayOnTime, dayLate, nightOnTime, nightLate
           };
