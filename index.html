@@ -36,9 +36,7 @@
   <!-- MODAL CHỌN TÊN KTV -->
   <div x-show="auth.loggedIn && auth.role === 'user' && !auth.selectedTech" class="fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
-      <div class="border-b pb-3">
-        <h2 class="text-lg font-bold text-slate-900">Chọn Tên Người Sử Dụng (IPQC Tech)</h2>
-      </div>
+      <div class="border-b pb-3"><h2 class="text-lg font-bold text-slate-900">Chọn Tên Người Sử Dụng (IPQC Tech)</h2></div>
       <select x-model="tempTech" class="w-full border-2 border-blue-600 rounded-lg px-3 py-2.5 text-sm font-semibold">
         <option value="">-- Chọn tên của bạn --</option>
         <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
@@ -55,8 +53,8 @@
     <header class="bg-blue-900 text-white shadow sticky top-0 z-30">
       <div class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-           <h1 class="font-bold text-base md:text-lg leading-tight">TTI IPQC - Quản Lý Thiết Bị & PM</h1>
           <div class="text-[10px] md:text-[11px] text-sky-300 font-medium tracking-wide">Developed by Leon Hoang Minh Tien</div>
+          <h1 class="font-bold text-base md:text-lg leading-tight">TTI IPQC - Quản Lý Thiết Bị & PM</h1>
           <p class="text-[11px] md:text-xs text-blue-200 mt-0.5">
             TK: <strong x-text="auth.username"></strong>
             <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase" :class="auth.role==='master'?'bg-amber-400 text-slate-900':'bg-emerald-500 text-white'" x-text="auth.role==='master' ? 'MASTER' : auth.selectedTech"></span>
@@ -68,9 +66,7 @@
             <strong x-text="meta.today"></strong> |
             <span class="px-1.5 py-0.5 rounded font-bold" :class="meta.currentShift === 'Day' ? 'bg-amber-400 text-slate-900' : 'bg-indigo-500 text-white'" x-text="meta.currentShift === 'Day' ? 'DAY' : 'NIGHT'"></span>
           </div>
-          <button @click="guideOpen = true" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-[11px] font-bold">
-            📖 Hướng Dẫn
-          </button>
+          <button @click="guideOpen = true" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-[11px] font-bold">📖 Hướng Dẫn</button>
           <button @click="viewMode = (viewMode==='mobile' ? 'desktop' : 'mobile')" class="px-2.5 py-1 bg-sky-600 rounded-lg text-[11px] font-bold">
             <span x-text="viewMode==='mobile' ? '💻 Máy tính' : '📱 Điện thoại'"></span>
           </button>
@@ -91,8 +87,8 @@
 
     <main class="w-full max-w-[98%] mx-auto px-2 md:px-4 py-4">
       <div x-show="auth.role==='master' && meta.allQuarterlyDone" class="mb-3 bg-purple-50 border-l-4 border-purple-600 p-3 rounded-r-lg shadow-sm flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs md:text-sm text-purple-900 font-bold">🎉 Tất cả thiết bị PM Quarterly đã hoàn thành! Vui lòng chọn Leader cho kỳ PM Quý tiếp theo.</div>
-        <button @click="tab='settings'" class="px-3 py-1.5 rounded bg-purple-600 text-white text-xs font-bold">Chọn Leader</button>
+        <div class="text-xs md:text-sm text-purple-900 font-bold">🎉 Tất cả thiết bị PM Quarterly đã hoàn thành! Vui lòng cài đặt lịch & Leader cho kỳ PM Quý tiếp theo.</div>
+        <button @click="tab='settings'" class="px-3 py-1.5 rounded bg-purple-600 text-white text-xs font-bold">Cài đặt kỳ tới</button>
       </div>
 
       <div x-show="pendingCount > 0" class="mb-4 bg-red-50 border-l-4 border-red-600 p-3 rounded-r-lg shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -105,29 +101,14 @@
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" @click="goFilter(pmFilter==='Daily' ? 'all' : 'Daily')"
-                  :class="pmFilter==='Daily' ? 'bg-blue-700 text-white ring-2 ring-blue-300' : 'bg-white text-blue-800 border border-blue-300'"
-                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-            PM Daily (<span x-text="pendingDailyCount"></span>)
-          </button>
-          <button type="button" @click="goFilter(pmFilter==='Weekly' ? 'all' : 'Weekly')"
-                  :class="pmFilter==='Weekly' ? 'bg-indigo-700 text-white ring-2 ring-indigo-300' : 'bg-white text-indigo-800 border border-indigo-300'"
-                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-            PM Weekly (<span x-text="pendingWeeklyCount"></span>)
-          </button>
-          <button type="button" @click="goFilter(pmFilter==='Quarterly' ? 'all' : 'Quarterly')"
-                  :class="pmFilter==='Quarterly' ? 'bg-purple-700 text-white ring-2 ring-purple-300' : 'bg-white text-purple-800 border border-purple-300'"
-                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-            PM Quarterly (<span x-text="pendingQuarterlyCount"></span>)
-          </button>
-          <button type="button" x-show="pmFilter!=='all'" @click="pmFilter='all'"
-                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white">
-            ✕ Hiện tất cả
-          </button>
+          <button type="button" @click="goFilter(pmFilter==='Daily' ? 'all' : 'Daily')" :class="pmFilter==='Daily' ? 'bg-blue-700 text-white ring-2 ring-blue-300' : 'bg-white text-blue-800 border border-blue-300'" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">PM Daily (<span x-text="pendingDailyCount"></span>)</button>
+          <button type="button" @click="goFilter(pmFilter==='Weekly' ? 'all' : 'Weekly')" :class="pmFilter==='Weekly' ? 'bg-indigo-700 text-white ring-2 ring-indigo-300' : 'bg-white text-indigo-800 border border-indigo-300'" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">PM Weekly (<span x-text="pendingWeeklyCount"></span>)</button>
+          <button type="button" @click="goFilter(pmFilter==='Quarterly' ? 'all' : 'Quarterly')" :class="pmFilter==='Quarterly' ? 'bg-purple-700 text-white ring-2 ring-purple-300' : 'bg-white text-purple-800 border border-purple-300'" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">PM Quarterly (<span x-text="pendingQuarterlyCount"></span>)</button>
+          <button type="button" x-show="pmFilter!=='all'" @click="pmFilter='all'" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white">✕ Hiện tất cả</button>
         </div>
       </div>
 
-      <!-- TAB 0: DASHBOARD THỐNG KÊ TỔNG QUAN -->
+      <!-- TAB 0: DASHBOARD HIỆU SUẤT PM 2 CA (NGÀY / TUẦN / QUÝ) -->
       <section x-show="tab==='overview'" class="space-y-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div @click="goFilter('all')" class="bg-white p-4 rounded-xl shadow border-l-4 border-blue-600 cursor-pointer hover:bg-blue-50/40">
@@ -154,22 +135,24 @@
             </div>
           </div>
 
-          <div @click="goFilter('Daily')" class="bg-white p-4 rounded-xl shadow border-l-4 border-red-600 cursor-pointer hover:bg-red-50/40">
-            <div class="text-xs font-bold text-slate-500 uppercase">Tỉ Lệ Chưa PM Ca <span x-text="meta.currentShift"></span></div>
-            <div class="text-2xl font-extrabold text-red-600 mt-1" x-text="stats.dailyMissedPct + '%'"></div>
-            <div class="text-xs text-slate-600 mt-1">Còn <strong class="text-red-600" x-text="stats.dailyPending"></strong> / <span x-text="stats.dailyTotal"></span> thiết bị Daily</div>
+          <div @click="tab='history'" class="bg-white p-4 rounded-xl shadow border-l-4 border-orange-500 cursor-pointer hover:bg-orange-50/40">
+            <div class="text-xs font-bold text-slate-500 uppercase">Lượt PM Trễ / Làm Lại</div>
+            <div class="text-2xl font-extrabold text-orange-600 mt-1" x-text="stats.lateCount + stats.rePmCount"></div>
+            <div class="text-xs mt-1 flex gap-2">
+              <span class="text-amber-700 font-bold">Trễ hạn: <span x-text="stats.lateCount"></span></span>
+              <span class="text-sky-700 font-bold">Làm lại: <span x-text="stats.rePmCount"></span></span>
+            </div>
           </div>
         </div>
 
+        <!-- Tiến Độ PM Hiện Tại (Daily / Weekly / Quarterly) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-blue-900 uppercase">1. Tiến Độ PM Daily (Ca <span x-text="meta.currentShift"></span>)</span>
+              <span class="text-xs font-bold text-blue-900 uppercase">1. PM Daily (Ca <span x-text="meta.currentShift"></span>)</span>
               <span class="text-sm font-extrabold text-blue-700" x-text="stats.dailyPct + '%'"></span>
             </div>
-            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-              <div class="bg-blue-600 h-3 rounded-full transition-all" :style="'width:' + stats.dailyPct + '%'"></div>
-            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-blue-600 h-3 rounded-full" :style="'width:' + stats.dailyPct + '%'"></div></div>
             <div class="flex justify-between text-xs text-slate-600">
               <span>Đã PM: <strong class="text-emerald-700" x-text="stats.dailyDone"></strong> / <span x-text="stats.dailyTotal"></span></span>
               <button type="button" @click="goFilter('Daily')" class="text-red-600 font-bold underline">Chưa PM (<span x-text="stats.dailyPending"></span>)</button>
@@ -178,12 +161,10 @@
 
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-indigo-900 uppercase">2. Tiến Độ PM Weekly (Ca <span x-text="pmSettings.weekly_assigned_shift"></span>)</span>
+              <span class="text-xs font-bold text-indigo-900 uppercase">2. PM Weekly (Giao Ca <span x-text="pmSettings.weekly_assigned_shift"></span>)</span>
               <span class="text-sm font-extrabold text-indigo-700" x-text="stats.weeklyPct + '%'"></span>
             </div>
-            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-              <div class="bg-indigo-600 h-3 rounded-full transition-all" :style="'width:' + stats.weeklyPct + '%'"></div>
-            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-indigo-600 h-3 rounded-full" :style="'width:' + stats.weeklyPct + '%'"></div></div>
             <div class="flex justify-between text-xs text-slate-600">
               <span>Đã PM: <strong class="text-emerald-700" x-text="stats.weeklyDone"></strong> / <span x-text="stats.weeklyTotal"></span></span>
               <button type="button" @click="goFilter('Weekly')" class="text-orange-600 font-bold underline">Chưa PM (<span x-text="stats.weeklyPending"></span>)</button>
@@ -192,70 +173,63 @@
 
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-purple-900 uppercase">3. Tiến Độ PM Quarterly</span>
+              <span class="text-xs font-bold text-purple-900 uppercase">3. PM Quarterly (Ca <span x-text="pmSettings.quarterly_assigned_shift"></span>)</span>
               <span class="text-sm font-extrabold text-purple-700" x-text="stats.quarterlyPct + '%'"></span>
             </div>
-            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-              <div class="bg-purple-600 h-3 rounded-full transition-all" :style="'width:' + stats.quarterlyPct + '%'"></div>
-            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-purple-600 h-3 rounded-full" :style="'width:' + stats.quarterlyPct + '%'"></div></div>
             <div class="flex justify-between text-xs text-slate-600">
               <span>Đã PM: <strong class="text-emerald-700" x-text="stats.quarterlyDone"></strong> / <span x-text="stats.quarterlyTotal"></span></span>
               <button type="button" @click="goFilter('Quarterly')" class="text-purple-700 font-bold underline">Cần PM (<span x-text="stats.quarterlyPending"></span>)</button>
             </div>
+            <div x-show="pmSettings.quarterly_start_date" class="text-[11px] text-purple-700">Lịch kỳ Quý: bắt đầu CN <strong x-text="pmSettings.quarterly_start_date"></strong></div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div class="bg-white p-4 rounded-xl shadow space-y-3">
-            <div class="flex justify-between items-center border-b pb-2">
-              <h3 class="font-bold text-sm text-slate-800">📈 Tỉ Lệ Chưa PM Daily Theo Ca (<span x-text="stats.shiftDays"></span> ngày ghi nhận gần nhất)</h3>
-            </div>
-            <div class="space-y-3 text-xs">
-              <div>
-                <div class="flex justify-between mb-1">
-                  <span class="font-bold text-amber-800">☀️ Ca Ngày (Leader: <span x-text="pmSettings.day_leader || '-'"></span>)</span>
-                  <span>Chưa PM: <strong class="text-red-600" x-text="stats.dayMissedPct + '%'"></strong> (Đã làm <span x-text="stats.dayDoneCount"></span>/<span x-text="stats.dayExpected"></span> lượt)</span>
-                </div>
-                <div class="w-full bg-red-100 rounded-full h-2.5 overflow-hidden">
-                  <div class="bg-emerald-500 h-2.5 rounded-full" :style="'width:' + (100 - stats.dayMissedPct) + '%'"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between mb-1">
-                  <span class="font-bold text-indigo-800">🌙 Ca Đêm (Leader: <span x-text="pmSettings.night_leader || '-'"></span>)</span>
-                  <span>Chưa PM: <strong class="text-red-600" x-text="stats.nightMissedPct + '%'"></strong> (Đã làm <span x-text="stats.nightDoneCount"></span>/<span x-text="stats.nightExpected"></span> lượt)</span>
-                </div>
-                <div class="w-full bg-red-100 rounded-full h-2.5 overflow-hidden">
-                  <div class="bg-emerald-500 h-2.5 rounded-full" :style="'width:' + (100 - stats.nightMissedPct) + '%'"></div>
-                </div>
-              </div>
-            </div>
+        <!-- Bảng So Sánh Hiệu Suất 2 Ca (Ngày vs Đêm) cho Daily, Weekly, Quarterly -->
+        <div class="bg-white p-4 rounded-xl shadow space-y-3 overflow-x-auto">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+            <h3 class="font-bold text-sm text-slate-800">📈 Hiệu Suất Thực Hiện PM Theo 2 Ca (Ngày vs Đêm)</h3>
+            <span class="text-[11px] text-slate-500">Thống kê trên <strong x-text="stats.shiftDays"></strong> ngày ghi nhận gần nhất & 200 lượt PM mới nhất</span>
           </div>
-
-          <div class="bg-white p-4 rounded-xl shadow space-y-3">
-            <div class="border-b pb-2">
-              <h3 class="font-bold text-sm text-slate-800">🎯 Tình Trạng Hiệu Chuẩn (Calibration)</h3>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
-                <div class="text-lg font-extrabold text-emerald-700" x-text="stats.calibOk"></div>
-                <div class="font-semibold text-emerald-800">Trong hạn</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
-                <div class="text-lg font-extrabold text-amber-600" x-text="stats.calibWarn"></div>
-                <div class="font-semibold text-amber-800">Sắp đến hạn</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
-                <div class="text-lg font-extrabold text-red-600" x-text="stats.calibDue"></div>
-                <div class="font-semibold text-red-800">Đến hạn</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-slate-100 border border-slate-200">
-                <div class="text-lg font-extrabold text-slate-700" x-text="stats.calibNone"></div>
-                <div class="font-semibold text-slate-600">Không HC</div>
-              </div>
-            </div>
-          </div>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 uppercase">
+                <th class="p-2.5 border">Ca Làm Việc / Leader</th>
+                <th class="p-2.5 border text-center">Hiệu Suất PM Daily</th>
+                <th class="p-2.5 border text-center">Lượt PM Weekly</th>
+                <th class="p-2.5 border text-center">Lượt PM Quarterly</th>
+                <th class="p-2.5 border text-center">Đúng Hạn / Trễ Hạn</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="p-2.5 border font-bold text-amber-800">☀️ Ca Ngày (Day) <div class="text-[11px] font-normal text-slate-500">Leader: <span x-text="pmSettings.day_leader || '-'"></span></div></td>
+                <td class="p-2.5 border text-center">
+                  <div class="font-extrabold text-emerald-700" x-text="(100 - stats.dayMissedPct) + '%'"></div>
+                  <div class="text-[10px] text-slate-500" x-text="stats.dayDoneCount + '/' + stats.dayExpected + ' lượt (Chưa PM: ' + stats.dayMissedPct + '%)'"></div>
+                </td>
+                <td class="p-2.5 border text-center font-bold text-indigo-700" x-text="stats.dayWeeklyCount + ' lượt'"></td>
+                <td class="p-2.5 border text-center font-bold text-purple-700" x-text="stats.dayQuarterlyCount + ' lượt'"></td>
+                <td class="p-2.5 border text-center">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold" x-text="'Đúng: ' + stats.dayOnTime"></span>
+                  <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold ml-1" x-text="'Trễ: ' + stats.dayLate"></span>
+                </td>
+              </tr>
+              <tr>
+                <td class="p-2.5 border font-bold text-indigo-900">🌙 Ca Đêm (Night) <div class="text-[11px] font-normal text-slate-500">Leader: <span x-text="pmSettings.night_leader || '-'"></span></div></td>
+                <td class="p-2.5 border text-center">
+                  <div class="font-extrabold text-emerald-700" x-text="(100 - stats.nightMissedPct) + '%'"></div>
+                  <div class="text-[10px] text-slate-500" x-text="stats.nightDoneCount + '/' + stats.nightExpected + ' lượt (Chưa PM: ' + stats.nightMissedPct + '%)'"></div>
+                </td>
+                <td class="p-2.5 border text-center font-bold text-indigo-700" x-text="stats.nightWeeklyCount + ' lượt'"></td>
+                <td class="p-2.5 border text-center font-bold text-purple-700" x-text="stats.nightQuarterlyCount + ' lượt'"></td>
+                <td class="p-2.5 border text-center">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold" x-text="'Đúng: ' + stats.nightOnTime"></span>
+                  <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold ml-1" x-text="'Trễ: ' + stats.nightLate"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -266,7 +240,6 @@
           <div class="text-xs text-slate-600">Tuần PM: <strong x-text="meta.weekRange"></strong> • Hiển thị: <strong x-text="filteredEquipments.length"></strong>/<span x-text="equipments.length"></span></div>
         </div>
 
-        <!-- DESKTOP TABLE -->
         <div x-show="viewMode==='desktop'" class="bg-white rounded-xl shadow overflow-auto max-h-[72vh] border border-slate-200">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-20">
@@ -322,9 +295,7 @@
                     <template x-if="eq.calib_state !== 'none'">
                       <div>
                         <div>Due: <strong x-text="formatMonthYear(eq.Calib_Due)"></strong> (<span x-text="eq.Calib_By || 'E'"></span>)</div>
-                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded font-bold"
-                              :class="eq.calib_state==='due' ? 'bg-red-600 text-white animate-pulse' : (eq.calib_state==='warning' ? 'bg-amber-400 text-slate-900' : 'bg-emerald-100 text-emerald-800')"
-                              x-text="eq.calib_state==='due' ? '● Đến hạn Calib' : (eq.calib_state==='warning' ? '● Sắp đến hạn Calib' : '✓ Trong hạn')"></span>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded font-bold" :class="eq.calib_state==='due' ? 'bg-red-600 text-white animate-pulse' : (eq.calib_state==='warning' ? 'bg-amber-400 text-slate-900' : 'bg-emerald-100 text-emerald-800')" x-text="eq.calib_state==='due' ? '● Đến hạn Calib' : (eq.calib_state==='warning' ? '● Sắp đến hạn Calib' : '✓ Trong hạn')"></span>
                       </div>
                     </template>
                   </td>
@@ -333,13 +304,7 @@
                     <button type="button" @click="openGallery(eq)" class="px-2 py-1 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg font-bold">📷 Ảnh (<span x-text="countGalleryPhotos(eq)"></span>)</button>
                   </td>
                   <td class="p-3 max-w-[160px]">
-                    <template x-if="eq.WI_URL">
-                      <a :href="eq.WI_URL" target="_blank" rel="noopener noreferrer"
-                         class="text-blue-700 hover:text-blue-900 underline font-semibold inline-flex items-center gap-1"
-                         title="Mở WI hướng dẫn PM">
-                        📄 <span x-text="eq.Equipment_Name"></span>
-                      </a>
-                    </template>
+                    <template x-if="eq.WI_URL"><a :href="eq.WI_URL" target="_blank" rel="noopener noreferrer" class="text-blue-700 hover:text-blue-900 underline font-semibold inline-flex items-center gap-1">📄 <span x-text="eq.Equipment_Name"></span></a></template>
                     <template x-if="!eq.WI_URL"><span class="text-slate-400">-</span></template>
                   </td>
                   <td class="p-3 max-w-[140px]"><div class="text-slate-700 whitespace-pre-wrap break-words" x-text="eq.Note || '-'"></div></td>
@@ -364,7 +329,7 @@
           </table>
         </div>
 
-        <!-- MOBILE CARDS (HIỂN THỊ ĐẦY ĐỦ THÔNG TIN) -->
+        <!-- MOBILE CARDS -->
         <div x-show="viewMode==='mobile'" class="space-y-3">
           <template x-for="eq in filteredEquipments" :key="eq.Equipment_Code">
             <div class="bg-white rounded-xl shadow p-3.5 border-l-4 space-y-2.5" :class="(eq.pending_daily || eq.pending_weekly || eq.pending_quarterly) ? 'border-red-500' : 'border-emerald-500'">
@@ -379,7 +344,6 @@
                 </div>
                 <span class="px-2 py-0.5 rounded text-xs font-bold shrink-0" :class="eq.Status==='Pass'?'bg-green-100 text-green-800':'bg-red-600 text-white'" x-text="eq.Status==='Pass'?'OK':'FAIL'"></span>
               </div>
-
               <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-50 p-2 rounded-lg border">
                 <div>Phòng/Nơi: <strong x-text="(eq.Owner_Dept||'IPQC') + ' / ' + (eq.Used_Place||'IPQC')"></strong></div>
                 <div>Reg/Rec: <strong x-text="(eq.Registrator||'-') + ' / ' + (eq.Receiver||'-')"></strong></div>
@@ -389,18 +353,13 @@
                   <template x-if="eq.calib_state !== 'none'">
                     <span class="inline-flex items-center gap-1">
                       <strong x-text="formatMonthYear(eq.Calib_Due) + ' (' + (eq.Calib_By||'E') + ')'"></strong>
-                      <span class="px-1.5 py-0.5 rounded font-bold text-[10px]"
-                            :class="eq.calib_state==='due' ? 'bg-red-600 text-white' : (eq.calib_state==='warning' ? 'bg-amber-400 text-slate-900' : 'bg-emerald-100 text-emerald-800')"
-                            x-text="eq.calib_state==='due' ? 'Đến hạn' : (eq.calib_state==='warning' ? 'Sắp đến hạn' : 'Trong hạn')"></span>
+                      <span class="px-1.5 py-0.5 rounded font-bold text-[10px]" :class="eq.calib_state==='due' ? 'bg-red-600 text-white' : (eq.calib_state==='warning' ? 'bg-amber-400 text-slate-900' : 'bg-emerald-100 text-emerald-800')" x-text="eq.calib_state==='due' ? 'Đến hạn' : (eq.calib_state==='warning' ? 'Sắp đến hạn' : 'Trong hạn')"></span>
                     </span>
                   </template>
                 </div>
                 <div class="col-span-2" x-show="eq.Accessories">Phụ kiện: <span class="text-slate-700" x-text="eq.Accessories"></span></div>
-                <div class="col-span-2" x-show="eq.WI_URL">
-                  WI PM: <a :href="eq.WI_URL" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline font-bold">📄 <span x-text="eq.Equipment_Name"></span></a>
-                </div>
+                <div class="col-span-2" x-show="eq.WI_URL">WI PM: <a :href="eq.WI_URL" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline font-bold">📄 <span x-text="eq.Equipment_Name"></span></a></div>
               </div>
-
               <div class="flex flex-wrap gap-1.5 text-[11px]">
                 <template x-if="String(eq.PM_Freq).includes('Daily')">
                   <span>
@@ -421,9 +380,7 @@
                   </span>
                 </template>
               </div>
-
               <div x-show="eq.Note" class="text-[11px] bg-amber-50 border border-amber-200 rounded p-2"><strong>Ghi chú:</strong> <span x-text="eq.Note"></span></div>
-
               <div class="flex items-center justify-between gap-2 pt-1.5 border-t">
                 <button type="button" @click="openGallery(eq)" class="px-2.5 py-1.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-bold">📷 Ảnh (<span x-text="countGalleryPhotos(eq)"></span>)</button>
                 <div class="flex flex-wrap gap-1 justify-end">
@@ -461,9 +418,7 @@
             <input type="text" x-model="loanForm.phone_number" required placeholder="Số điện thoại / Ext *" class="border rounded p-2" />
             <select x-model="loanForm.loan_confirmer" :disabled="auth.role==='user'" required class="border rounded p-2 bg-slate-50 font-semibold">
               <option value="">-- Chọn IPQC giao (Techs) * --</option>
-              <template x-for="t in techs" :key="t">
-                <option :value="t" x-text="t"></option>
-              </template>
+              <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
             </select>
             <div class="p-2 border rounded bg-blue-50">
               <label class="block text-xs font-bold text-blue-900 mb-1">📷 Ảnh lúc giao mượn *</label>
@@ -496,17 +451,30 @@
         </div>
       </section>
 
-      <!-- TAB 3: LỊCH SỬ PM -->
+      <!-- TAB 3: LỊCH SỬ PM (TRACKING ĐÚNG HẠN / TRỄ HẠN / LÀM LẠI) -->
       <section x-show="tab==='history'" class="bg-white rounded-xl shadow overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
-          <thead><tr class="bg-slate-800 text-white uppercase"><th class="p-3">Ngày / Ca</th><th class="p-3">Mã Thiết Bị</th><th class="p-3">Loại PM</th><th class="p-3">Kết Quả</th><th class="p-3">Ghi Chú Lỗi</th><th class="p-3">Người Thực Hiện</th><th class="p-3 text-right">Chi Tiết</th></tr></thead>
+          <thead>
+            <tr class="bg-slate-800 text-white uppercase">
+              <th class="p-3">Ngày / Ca PM</th><th class="p-3">Mã Thiết Bị</th><th class="p-3">Loại PM</th>
+              <th class="p-3">Kết Quả</th><th class="p-3">Trạng Thái / Giờ Ghi Nhận</th><th class="p-3">Ghi Chú Lỗi</th>
+              <th class="p-3">Người Thực Hiện</th><th class="p-3 text-right">Chi Tiết</th>
+            </tr>
+          </thead>
           <tbody class="divide-y">
             <template x-for="(h, i) in history" :key="i">
               <tr>
-                <td class="p-3" x-text="formatDate(h.Check_Date) + ' (' + h.Shift + ')'"></td>
+                <td class="p-3 font-semibold" x-text="formatDate(h.Check_Date) + ' (' + h.Shift + ')'"></td>
                 <td class="p-3 font-bold text-red-600" x-text="h.Equipment_Code"></td>
                 <td class="p-3" x-text="h.PM_Type"></td>
                 <td class="p-3 font-bold" :class="h.Final_Result==='Pass'?'text-emerald-600':'text-red-600'" x-text="h.Final_Result"></td>
+                <td class="p-3">
+                  <span class="px-2 py-0.5 rounded-full font-bold text-[10px]"
+                        :class="!h.PM_Status || h.PM_Status==='Đúng hạn' ? 'bg-emerald-100 text-emerald-800' : (String(h.PM_Status).includes('Trễ') ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')"
+                        x-text="h.PM_Status || 'Đúng hạn'"></span>
+                  <div x-show="h.Late_Reason" class="text-[11px] text-amber-800 mt-0.5" x-text="'Lý do: ' + h.Late_Reason"></div>
+                  <div class="text-[10px] text-slate-400 mt-0.5" x-text="'Ghi lúc: ' + formatDateTime(h.Timestamp)"></div>
+                </td>
                 <td class="p-3" x-text="h.Fail_Reason || '-'"></td>
                 <td class="p-3" x-text="h.Performed_By"></td>
                 <td class="p-3 text-right"><button type="button" @click="openPmDetail(h)" class="px-2.5 py-1 bg-blue-600 text-white rounded font-bold">Xem ảnh & Task</button></td>
@@ -525,7 +493,6 @@
           <input type="text" x-model="newEq.equipment_name" required placeholder="Tên thiết bị / Model *" class="border rounded p-2 md:col-span-2" />
           <input type="text" x-model="newEq.owner_dept" placeholder="Bộ phận sở hữu" class="border rounded p-2" />
           <input type="text" x-model="newEq.used_place" placeholder="Nơi sử dụng" class="border rounded p-2" />
-
           <div>
             <label class="text-xs font-semibold">Tần suất PM:</label>
             <select x-model="newEq.pm_freq" class="w-full border rounded p-2">
@@ -555,14 +522,8 @@
           </div>
           <input type="text" x-model="newEq.registrator" required placeholder="Người đăng ký *" class="border rounded p-2" />
           <input type="text" x-model="newEq.receiver" required placeholder="Người nhận thiết bị *" class="border rounded p-2" />
-          <div class="md:col-span-2">
-            <label class="block text-xs font-semibold mb-1">📄 Link WI hướng dẫn PM (SharePoint / Google Drive)</label>
-            <input type="url" x-model="newEq.wi_url" placeholder="Dán đường link file WI hướng dẫn PM..." class="w-full border rounded p-2 text-sm" />
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-xs font-semibold mb-1">📝 Ghi chú ngoài luồng</label>
-            <textarea x-model="newEq.note" rows="2" class="w-full border rounded-lg p-2 text-sm"></textarea>
-          </div>
+          <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">📄 Link WI hướng dẫn PM</label><input type="url" x-model="newEq.wi_url" placeholder="Dán đường link file WI..." class="w-full border rounded p-2 text-sm" /></div>
+          <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">📝 Ghi chú ngoài luồng</label><textarea x-model="newEq.note" rows="2" class="w-full border rounded-lg p-2 text-sm"></textarea></div>
 
           <div class="md:col-span-2 p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
             <div class="flex justify-between"><label class="text-xs font-bold text-blue-900">📷 1. Hình ảnh Thiết bị *</label><span class="text-xs font-semibold text-blue-700" x-text="newEq.eq_images.length + ' ảnh'"></span></div>
@@ -622,14 +583,11 @@
                   <button type="button" @click="newEq.pm_templates[newPmTab].splice(idx, 1)" class="md:col-span-1 px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">Xóa</button>
                 </div>
               </template>
-              <button type="button" @click="newEq.pm_templates[newPmTab].push({ Check_Item: '', Standard: '' })" class="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-bold">
-                + Thêm hạng mục PM <span x-text="newPmTab"></span>
-              </button>
+              <button type="button" @click="newEq.pm_templates[newPmTab].push({ Check_Item: '', Standard: '' })" class="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-bold">+ Thêm hạng mục PM <span x-text="newPmTab"></span></button>
             </div>
           </div>
 
-          <button type="submit" :disabled="loading" class="md:col-span-2 py-2.5 bg-blue-700 text-white font-bold rounded-lg shadow"
-                  x-text="loading ? 'Đang gửi...' : (auth.role==='master' ? 'Lưu Master File & Đồng Bộ SharePoint' : 'Gửi Tạm Chờ Master Duyệt')"></button>
+          <button type="submit" :disabled="loading" class="md:col-span-2 py-2.5 bg-blue-700 text-white font-bold rounded-lg shadow" x-text="loading ? 'Đang gửi...' : (auth.role==='master' ? 'Lưu Master File & Đồng Bộ SharePoint' : 'Gửi Tạm Chờ Master Duyệt')"></button>
         </form>
       </section>
 
@@ -656,9 +614,9 @@
         </table>
       </section>
 
-      <!-- TAB 6: CÀI ĐẶT LEADER PM -->
+      <!-- TAB 6: CÀI ĐẶT LEADER PM & LỊCH PM QUÝ -->
       <section x-show="tab==='settings' && auth.role==='master'" class="bg-white p-5 rounded-xl shadow max-w-2xl mx-auto space-y-4">
-        <h2 class="font-bold text-lg text-blue-900">⚙️ Cài Đặt Leader PM & Email Cảnh Báo</h2>
+        <h2 class="font-bold text-lg text-blue-900">⚙️ Cài Đặt Leader PM & Lịch Email Cảnh Báo</h2>
         <form @submit.prevent="savePmSettings" class="space-y-3 text-sm">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="p-3 bg-amber-50 border rounded-xl"><label class="block text-xs font-bold mb-1">☀️ Leader Ca Ngày</label>
@@ -668,14 +626,26 @@
               <select x-model="pmSettings.night_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
             </div>
           </div>
-          <div class="p-3 bg-blue-50 border rounded-xl"><label class="block text-xs font-bold mb-1">📅 Ca phụ trách PM Tuần</label>
+          <div class="p-3 bg-blue-50 border rounded-xl"><label class="block text-xs font-bold mb-1">📅 Ca phụ trách PM Tuần (07:00 CN → 07:00 CN kế tiếp)</label>
             <select x-model="pmSettings.weekly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày (Day)</option><option value="Night">Ca Đêm (Night)</option></select>
           </div>
-          <div class="p-3 bg-purple-50 border rounded-xl space-y-2"><label class="block text-xs font-bold">🗓️ Leader PM Quý</label>
-            <div class="grid grid-cols-2 gap-2">
-              <select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
-              <select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select>
+          <div class="p-3 bg-purple-50 border rounded-xl space-y-2.5">
+            <label class="block text-xs font-bold text-purple-900">🗓️ Cài Đặt PM Quý (Thời gian thực hiện 1 tuần: 07:00 CN → 07:00 CN kế tiếp)</label>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold mb-0.5">Leader PM Quý</label>
+                <select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold mb-0.5">Ca phụ trách</label>
+                <select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold mb-0.5">Chủ Nhật bắt đầu PM Quý</label>
+                <input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white" />
+              </div>
             </div>
+            <p class="text-[11px] text-purple-700">Hệ thống sẽ tự gửi mail <strong>nhắc trước 1 tuần</strong> (vào CN tuần trước đó) và gửi <strong>mail kết quả / Alert</strong> sau khi kết thúc 1 tuần thực hiện.</p>
           </div>
           <button type="submit" :disabled="loading" class="w-full py-2.5 bg-emerald-600 text-white font-bold rounded-lg">💾 Lưu Cài Đặt</button>
         </form>
@@ -693,9 +663,7 @@
       <div>
         <h4 class="font-bold text-xs text-blue-800 bg-blue-50 px-3 py-1 rounded mb-2">1. Ảnh Thiết Bị (<span x-text="galleryModal.eqImages.length"></span>)</h4>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <template x-for="(img, idx) in galleryModal.eqImages" :key="idx">
-            <img :src="img" @click="previewImg = img" class="w-full h-28 object-cover rounded border cursor-zoom-in" />
-          </template>
+          <template x-for="(img, idx) in galleryModal.eqImages" :key="idx"><img :src="img" @click="previewImg = img" class="w-full h-28 object-cover rounded border cursor-zoom-in" /></template>
         </div>
       </div>
       <div>
@@ -704,9 +672,7 @@
           <div class="border rounded p-2 mb-2 bg-slate-50">
             <div class="font-bold text-xs mb-1" x-text="'PK #'+(aIdx+1)+': '+(acc.name||'')"></div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <template x-for="(img, iIdx) in (acc.images||[])" :key="iIdx">
-                <img :src="img" @click="previewImg = img" class="w-full h-24 object-cover rounded border cursor-zoom-in" />
-              </template>
+              <template x-for="(img, iIdx) in (acc.images||[])" :key="iIdx"><img :src="img" @click="previewImg = img" class="w-full h-24 object-cover rounded border cursor-zoom-in" /></template>
             </div>
           </div>
         </template>
@@ -714,15 +680,44 @@
     </div>
   </div>
 
-  <!-- MODAL CHECKLIST PM -->
+  <!-- MODAL CHECKLIST PM (HỖ TRỢ ĐÚNG HẠN / LÀM BÙ TRỄ HẠN / LÀM LẠI RE-PM) -->
   <div x-show="modal.open" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-xl max-w-xl w-full p-5 space-y-3 shadow-2xl">
+    <div class="bg-white rounded-xl max-w-xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
         <h3 class="font-bold text-base"><span class="text-blue-700" x-text="'PM ' + modal.type"></span>: <span x-text="modal.eq?.Equipment_Code + ' - ' + modal.eq?.Equipment_Name"></span></h3>
         <button @click="modal.open=false" class="text-xl font-bold">&times;</button>
       </div>
       <form @submit.prevent="submitPm" class="space-y-3 text-sm">
-        <div class="space-y-2 max-h-60 overflow-y-auto">
+        <div class="p-2.5 bg-slate-100 border border-slate-300 rounded-lg space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-700">Chế độ thực hiện:</span>
+            <div class="flex gap-1">
+              <button type="button" @click="setPmMode('On-time')" :class="modal.pm_mode==='On-time' ? 'bg-emerald-600 text-white' : 'bg-white border text-slate-700'" class="px-2 py-1 rounded font-bold">Đúng hạn</button>
+              <button type="button" @click="setPmMode('Late')" :class="modal.pm_mode==='Late' ? 'bg-amber-600 text-white' : 'bg-white border text-slate-700'" class="px-2 py-1 rounded font-bold">Làm bù (Trễ hạn)</button>
+              <button type="button" @click="setPmMode('Re-PM')" :class="modal.pm_mode==='Re-PM' ? 'bg-sky-600 text-white' : 'bg-white border text-slate-700'" class="px-2 py-1 rounded font-bold">Làm lại (Re-PM)</button>
+            </div>
+          </div>
+
+          <div x-show="modal.pm_mode !== 'On-time'" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5 border-t border-slate-300">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-0.5">Ngày cần PM bù / làm lại *</label>
+              <input type="date" x-model="modal.pm_date" :max="meta.today" :required="modal.pm_mode !== 'On-time'" class="w-full border rounded p-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-0.5">Ca thực hiện *</label>
+              <select x-model="modal.pm_shift" class="w-full border rounded p-1.5 bg-white">
+                <option value="Day">Ca Ngày (07:00 - 19:00)</option>
+                <option value="Night">Ca Đêm (19:00 - 07:00)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-semibold text-amber-800 mb-0.5">Lý do trễ hạn / làm lại *</label>
+              <input type="text" x-model="modal.late_reason" :required="modal.pm_mode !== 'On-time'" placeholder="VD: Ca trước quên PM / Làm lại sau khi sửa máy..." class="w-full border border-amber-400 rounded p-1.5 bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 max-h-52 overflow-y-auto">
           <template x-for="(item, idx) in modal.items" :key="idx">
             <div class="p-2.5 border rounded bg-slate-50 flex justify-between items-center gap-2">
               <div><div class="font-bold text-xs" x-text="item.Task_No + '. ' + item.Check_Item"></div><div class="text-[11px] text-slate-600" x-text="item.Standard"></div></div>
@@ -758,7 +753,7 @@
     </div>
   </div>
 
-  <!-- MODAL MASTER SỬA THIẾT BỊ, HÌNH ẢNH & NỘI DUNG PM -->
+  <!-- MODAL MASTER SỬA THIẾT BỊ -->
   <div x-show="editModal.open" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-xl max-w-2xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
@@ -779,10 +774,7 @@
         <div><label class="text-xs font-semibold">Người nhận:</label><input type="text" x-model="editModal.data.receiver" class="w-full border rounded p-1.5" /></div>
 
         <div class="md:col-span-2 p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
-          <div class="flex justify-between items-center">
-            <label class="text-xs font-bold text-blue-900">📷 1. Chỉnh sửa Hình ảnh Thiết bị</label>
-            <span class="text-xs font-semibold text-blue-700" x-text="(editModal.data.eq_images || []).length + ' ảnh'"></span>
-          </div>
+          <div class="flex justify-between items-center"><label class="text-xs font-bold text-blue-900">📷 1. Chỉnh sửa Hình ảnh Thiết bị</label><span class="text-xs font-semibold text-blue-700" x-text="(editModal.data.eq_images || []).length + ' ảnh'"></span></div>
           <input type="file" multiple accept="image/*" @change="addEditEqPhotos($event)" class="text-xs w-full bg-white p-1.5 rounded border" />
           <div class="flex flex-wrap gap-2" x-show="(editModal.data.eq_images || []).length > 0">
             <template x-for="(img, idx) in (editModal.data.eq_images || [])" :key="idx">
@@ -821,11 +813,7 @@
           </div>
         </div>
 
-        <div class="md:col-span-2">
-          <label class="text-xs font-semibold">📄 Link WI hướng dẫn PM:</label>
-          <input type="url" x-model="editModal.data.wi_url" placeholder="Dán đường link file WI..." class="w-full border rounded p-1.5" />
-        </div>
-
+        <div class="md:col-span-2"><label class="text-xs font-semibold">📄 Link WI hướng dẫn PM:</label><input type="url" x-model="editModal.data.wi_url" placeholder="Dán đường link file WI..." class="w-full border rounded p-1.5" /></div>
         <div class="md:col-span-2"><label class="text-xs font-semibold">Ghi chú:</label><textarea x-model="editModal.data.note" rows="2" class="w-full border rounded p-1.5"></textarea></div>
 
         <div class="md:col-span-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
@@ -849,9 +837,7 @@
               </div>
             </template>
           </div>
-          <button type="button" @click="editModal.data.pm_templates[editPmTab].push({ Check_Item: '', Standard: '' })" class="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-bold">
-            + Thêm hạng mục PM <span x-text="editPmTab"></span>
-          </button>
+          <button type="button" @click="editModal.data.pm_templates[editPmTab].push({ Check_Item: '', Standard: '' })" class="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-bold">+ Thêm hạng mục PM <span x-text="editPmTab"></span></button>
         </div>
 
         <div class="md:col-span-2 flex justify-end gap-2 pt-2">
@@ -869,6 +855,11 @@
         <div>
           <h3 class="font-bold text-base text-blue-900">PM <span x-text="pmDetailModal.record?.PM_Type"></span> - <span class="text-red-600" x-text="pmDetailModal.record?.Equipment_Code"></span></h3>
           <p class="text-xs text-slate-500">Ngày: <strong x-text="formatDate(pmDetailModal.record?.Check_Date)"></strong> | Ca: <strong x-text="pmDetailModal.record?.Shift"></strong> | KTV: <strong x-text="pmDetailModal.record?.Performed_By"></strong></p>
+          <p class="text-[11px] mt-0.5">
+            <span class="px-1.5 py-0.5 rounded font-bold" :class="!pmDetailModal.record?.PM_Status || pmDetailModal.record?.PM_Status==='Đúng hạn' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'" x-text="pmDetailModal.record?.PM_Status || 'Đúng hạn'"></span>
+            <span class="text-slate-400 ml-1" x-text="'• Thao tác thực tế: ' + formatDateTime(pmDetailModal.record?.Timestamp)"></span>
+            <span x-show="pmDetailModal.record?.Late_Reason" class="text-amber-800 ml-1 font-semibold" x-text="'• Lý do: ' + pmDetailModal.record?.Late_Reason"></span>
+          </p>
         </div>
         <button @click="pmDetailModal.open=false" class="text-2xl font-bold">&times;</button>
       </div>
@@ -888,7 +879,7 @@
     </div>
   </div>
 
-  <!-- MODAL HƯỚNG DẪN SỬ DỤNG (USER GUIDE CHO NHÂN VIÊN) -->
+  <!-- MODAL HƯỚNG DẪN SỬ DỤNG (USER GUIDE) -->
   <div x-show="guideOpen" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-5 md:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-xs md:text-sm text-slate-700">
       <div class="flex justify-between items-center border-b pb-3 sticky top-0 bg-white">
@@ -896,60 +887,27 @@
           <span class="text-[11px] font-bold uppercase text-emerald-700">TTI IPQC • User Guide</span>
           <h3 class="font-extrabold text-base md:text-lg text-blue-950">📖 Hướng Dẫn Sử Dụng App Quản Lý Thiết Bị & PM</h3>
         </div>
-        <button @click="guideOpen=false" class="text-2xl font-bold text-slate-500 hover:text-slate-800">&times;</button>
+        <button @click="guideOpen=false" class="text-2xl font-bold text-slate-500">&times;</button>
       </div>
-
-      <div class="space-y-4">
-        <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1.5">
+      <div class="space-y-3">
+        <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1">
           <h4 class="font-bold text-blue-900">1. Đăng nhập & Chọn tên người sử dụng</h4>
+          <p>Đăng nhập bằng tài khoản IPQC ca làm việc, chọn đúng tên của bạn trong danh sách Techs rồi bấm <strong>Xác Nhận & Vào App</strong>. Bấm <strong>Đổi tên</strong> nếu đổi người thao tác.</p>
+        </div>
+        <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1">
+          <h4 class="font-bold text-emerald-900">2. Thực hiện PM (Đúng hạn / Làm bù Trễ hạn / Làm lại)</h4>
           <ul class="list-disc pl-5 space-y-1">
-            <li>Đăng nhập bằng tài khoản IPQC ca làm việc.</li>
-            <li>Sau khi đăng nhập, <strong>bắt buộc chọn đúng tên của bạn</strong> trong danh sách Techs rồi bấm <strong>Xác Nhận & Vào App</strong>.</li>
-            <li>Nếu đổi người thao tác trong ca, bấm nút <strong>Đổi tên</strong> ngay dưới tiêu đề góc trái.</li>
-            <li>Trên điện thoại, bạn có thể bấm nút <strong>📱 Điện thoại / 💻 Máy tính</strong> ở góc trên bên phải để đổi kiểu hiển thị phù hợp.</li>
+            <li>Vào tab <strong>1. Master</strong>, bấm nút <strong>Daily / Weekly / Quarterly</strong> của thiết bị.</li>
+            <li>Mặc định ở chế độ <strong>Đúng hạn</strong>. Nếu làm bù cho ngày/ca trước bị quên, chọn <strong>Làm bù (Trễ hạn)</strong> → chọn đúng Ngày, Ca và nhập Lý do. Nếu làm lại sau khi sửa máy FAIL, chọn <strong>Làm lại (Re-PM)</strong>.</li>
+            <li>Đánh giá Pass/Fail, chụp ảnh bằng chứng rồi bấm <strong>Xác Nhận & Gửi</strong>.</li>
           </ul>
         </div>
-
-        <div class="p-3.5 bg-slate-50 border rounded-xl space-y-1.5">
-          <h4 class="font-bold text-slate-900">2. Xem Dashboard & Lọc nhanh thiết bị cần PM</h4>
-          <ul class="list-disc pl-5 space-y-1">
-            <li><strong>Tab 📊 Dashboard:</strong> Xem tổng số thiết bị, số máy đang cho mượn, cảnh báo hiệu chuẩn và tiến độ PM Daily / Weekly / Quarterly.</li>
-            <li><strong>Lọc nhanh:</strong> Ở thanh cảnh báo màu đỏ phía trên, bấm vào 1 trong 3 nút <strong>PM Daily</strong>, <strong>PM Weekly</strong> hoặc <strong>PM Quarterly</strong> để lọc đúng các máy chưa PM. Bấm <strong>✕ Hiện tất cả</strong> để bỏ lọc.</li>
-            <li><strong>Xem ảnh & WI:</strong> Bấm nút <strong>📷 Ảnh</strong> để xem ảnh máy & phụ kiện; bấm trực tiếp vào tên thiết bị ở cột <strong>WI Hướng Dẫn PM</strong> để mở tài liệu hướng dẫn.</li>
-          </ul>
-        </div>
-
-        <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1.5">
-          <h4 class="font-bold text-emerald-900">3. Thực hiện PM (Daily / Weekly / Quarterly)</h4>
-          <ol class="list-decimal pl-5 space-y-1">
-            <li>Vào tab <strong>1. Master</strong>, tìm đúng mã thiết bị và bấm nút <strong>Daily</strong>, <strong>Weekly</strong> hoặc <strong>Quarterly</strong>.</li>
-            <li>Kiểm tra từng hạng mục và chọn <strong>Pass</strong> hoặc <strong>Fail</strong>. <em>(Nếu có hạng mục Fail, bắt buộc nhập Lý do FAIL và Hành động khắc phục)</em>.</li>
-            <li>Bấm <strong>Choose File</strong> để chụp hoặc đính kèm <strong>hình ảnh bằng chứng</strong> (bắt buộc).</li>
-            <li>Kiểm tra lại tên người thực hiện rồi bấm <strong>Xác Nhận & Gửi</strong>.</li>
-            <li><strong>Lưu ý thời gian:</strong> PM Daily tính theo ca Ngày (07:00–19:00) và ca Đêm (19:00–07:00). PM Weekly tính từ 07:00 Chủ Nhật đến 07:00 Chủ Nhật kế tiếp.</li>
-          </ol>
-        </div>
-
-        <div class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
-          <h4 class="font-bold text-amber-900">4. Cho mượn & Xác nhận trả thiết bị (Tab 2. Mượn/Trả)</h4>
-          <ul class="list-disc pl-5 space-y-1">
-            <li><strong>Khi cho mượn:</strong> Chọn thiết bị sẵn sàng → Nhập tên người mượn, bộ phận, SĐT → Chụp ảnh tình trạng máy lúc giao → Đưa người mượn <strong>ký tên trực tiếp bằng tay</strong> vào ô chữ ký → Bấm <strong>Xác Nhận Cho Mượn</strong>.</li>
-            <li><strong>Khi nhận trả:</strong> Tìm dòng đang mượn ở bảng phía dưới → Bấm <strong>Xác Nhận Trả</strong> → Chọn tình trạng máy (OK hoặc Hư hỏng/Thiếu PK) → Chụp ảnh lúc nhận lại → Bấm <strong>Hoàn Tất</strong>.</li>
-          </ul>
-        </div>
-
-        <div class="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1.5">
-          <h4 class="font-bold text-indigo-900">5. Xem Lịch sử PM & Đề xuất thiết bị mới</h4>
-          <ul class="list-disc pl-5 space-y-1">
-            <li><strong>Tab 3. Lịch Sử PM:</strong> Tra cứu các lượt PM đã thực hiện, bấm <strong>Xem ảnh & Task</strong> để xem lại chi tiết checklist và hình ảnh.</li>
-            <li><strong>Tab + Nhập Mới:</strong> Điền thông tin thiết bị, chọn hình thức hiệu chuẩn (nếu không hiệu chuẩn thì chọn <em>Không hiệu chuẩn</em>), đính kèm ảnh thiết bị và phụ kiện rồi bấm <strong>Gửi Tạm Chờ Master Duyệt</strong>.</li>
-          </ul>
+        <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1">
+          <h4 class="font-bold text-amber-900">3. Mượn / Trả thiết bị (Tab 2. Mượn/Trả)</h4>
+          <p>Chọn thiết bị, nhập thông tin người mượn, chụp ảnh lúc giao, ký tên trực tiếp trên màn hình rồi bấm <strong>Xác Nhận Cho Mượn</strong>. Khi nhận lại, bấm <strong>Xác Nhận Trả</strong> ở bảng phía dưới và chụp ảnh xác nhận.</p>
         </div>
       </div>
-
-      <div class="flex justify-end pt-2 border-t">
-        <button type="button" @click="guideOpen=false" class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold text-xs">Đã Hiểu & Đóng</button>
-      </div>
+      <div class="flex justify-end pt-2 border-t"><button type="button" @click="guideOpen=false" class="px-5 py-2 bg-blue-700 text-white rounded-lg font-bold text-xs">Đã Hiểu & Đóng</button></div>
     </div>
   </div>
 
@@ -968,10 +926,10 @@
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
         tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
-        meta: { today: '', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
-        pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day' },
+        meta: { today: '', shiftDate: '', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
+        pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '' },
         techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [], pad: null,
-        modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '' },
+        modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '', pm_mode: 'On-time', pm_date: '', pm_shift: 'Day', late_reason: '' },
         returnModal: { open: false, loan: null, returner_name: '', return_confirmer: '', return_status: 'Đã trả (OK)' },
         editModal: { open: false, original_code: '', mediaChanged: false, data: {} },
         pmDetailModal: { open: false, record: null, checklist: [] },
@@ -1001,24 +959,32 @@
           this.$watch('tab', v => { if (v === 'loan') setTimeout(() => this.initSignPad(), 150); });
         },
         initSignPad() {
-          const c = document.getElementById('signPad');
-          if (!c) return;
+          const c = document.getElementById('signPad'); if (!c) return;
           const ratio = Math.max(window.devicePixelRatio || 1, 1);
-          c.width = c.offsetWidth * ratio;
-          c.height = c.offsetHeight * ratio;
+          c.width = c.offsetWidth * ratio; c.height = c.offsetHeight * ratio;
           c.getContext('2d').scale(ratio, ratio);
           this.pad = new SignaturePad(c, { backgroundColor: 'rgb(255, 255, 255)', penColor: 'rgb(15, 23, 42)' });
         },
-        goFilter(type) {
-          this.pmFilter = type;
-          this.tab = 'dashboard';
+        goFilter(type) { this.pmFilter = type; this.tab = 'dashboard'; },
+        setPmMode(mode) {
+          this.modal.pm_mode = mode;
+          if (mode === 'On-time') {
+            this.modal.pm_date = this.meta.shiftDate || this.meta.today;
+            this.modal.pm_shift = this.meta.currentShift;
+            this.modal.late_reason = '';
+          }
+        },
+        formatDateTime(val) {
+          if (!val) return '-';
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? String(val) : d.toLocaleString('vi-VN', { hour12: false });
         },
         async savePmSettings() {
           this.loading = true;
           try {
             const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SAVE_PM_SETTINGS', role: this.auth.role, ...this.pmSettings }) })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            await this.refresh(); alert("Đã lưu cài đặt Leader PM!");
+            await this.refresh(); alert("Đã lưu cài đặt Leader & Lịch PM!");
           } finally { this.loading = false; }
         },
         onCalibByChange(obj) { if (obj.calib_by === 'None') { obj.calib_date = ''; obj.calib_due_date = ''; } else { if (!obj.calib_freq) obj.calib_freq = 'Yearly'; this.autoCalcDue(obj); } },
@@ -1071,17 +1037,13 @@
           const total = this.equipments.length;
           const ok = this.equipments.filter(e => e.Status === 'Pass').length;
           const fail = total - ok;
-
           const calibDue = this.equipments.filter(e => e.calib_state === 'due').length;
           const calibWarn = this.equipments.filter(e => e.calib_state === 'warning').length;
-          const calibOk = this.equipments.filter(e => e.calib_state === 'ok').length;
-          const calibNone = this.equipments.filter(e => e.calib_state === 'none').length;
 
           const dailyTotal = this.equipments.filter(e => String(e.PM_Freq).includes('Daily')).length;
           const dailyPending = this.pendingDailyCount;
           const dailyDone = Math.max(0, dailyTotal - dailyPending);
           const dailyPct = dailyTotal ? Math.round((dailyDone / dailyTotal) * 100) : 100;
-          const dailyMissedPct = dailyTotal ? Math.round((dailyPending / dailyTotal) * 100) : 0;
 
           const weeklyTotal = this.equipments.filter(e => String(e.PM_Freq).includes('Weekly')).length;
           const weeklyPending = this.pendingWeeklyCount;
@@ -1098,8 +1060,7 @@
           const shiftDays = Math.max(1, uniqueDates.length);
           const dateSet = new Set(uniqueDates.length ? uniqueDates : [this.meta.today]);
 
-          const dayKeys = new Set();
-          const nightKeys = new Set();
+          const dayKeys = new Set(), nightKeys = new Set();
           dailyHistory.forEach(h => {
             const d = this.formatDate(h.Check_Date);
             if (!dateSet.has(d)) return;
@@ -1114,13 +1075,36 @@
           const dayMissedPct = expectedPerShift ? Math.round(((expectedPerShift - dayDoneCount) / expectedPerShift) * 100) : 0;
           const nightMissedPct = expectedPerShift ? Math.round(((expectedPerShift - nightDoneCount) / expectedPerShift) * 100) : 0;
 
+          let lateCount = 0, rePmCount = 0, dayWeeklyCount = 0, nightWeeklyCount = 0, dayQuarterlyCount = 0, nightQuarterlyCount = 0;
+          let dayOnTime = 0, dayLate = 0, nightOnTime = 0, nightLate = 0;
+          this.history.forEach(h => {
+            const st = String(h.PM_Status || 'Đúng hạn');
+            const sh = String(h.Shift || '').trim();
+            const tp = String(h.PM_Type || '').trim();
+            const isLate = st.includes('Trễ');
+            const isRe = st.includes('Làm lại');
+            if (isLate) lateCount++;
+            if (isRe) rePmCount++;
+            if (sh === 'Day') {
+              if (tp === 'Weekly') dayWeeklyCount++;
+              if (tp === 'Quarterly') dayQuarterlyCount++;
+              if (isLate) dayLate++; else dayOnTime++;
+            } else if (sh === 'Night') {
+              if (tp === 'Weekly') nightWeeklyCount++;
+              if (tp === 'Quarterly') nightQuarterlyCount++;
+              if (isLate) nightLate++; else nightOnTime++;
+            }
+          });
+
           return {
-            total, ok, fail, calibDue, calibWarn, calibOk, calibNone,
-            dailyTotal, dailyPending, dailyDone, dailyPct, dailyMissedPct,
+            total, ok, fail, calibDue, calibWarn, lateCount, rePmCount,
+            dailyTotal, dailyPending, dailyDone, dailyPct,
             weeklyTotal, weeklyPending, weeklyDone, weeklyPct,
             quarterlyTotal, quarterlyPending, quarterlyDone, quarterlyPct,
             shiftDays, dayExpected: expectedPerShift, nightExpected: expectedPerShift,
-            dayDoneCount, nightDoneCount, dayMissedPct, nightMissedPct
+            dayDoneCount, nightDoneCount, dayMissedPct, nightMissedPct,
+            dayWeeklyCount, nightWeeklyCount, dayQuarterlyCount, nightQuarterlyCount,
+            dayOnTime, dayLate, nightOnTime, nightLate
           };
         },
         get filteredEquipments() {
@@ -1147,21 +1131,8 @@
         async addEqPhotos(e) { for (const f of Array.from(e.target.files || [])) { const b = await this.toBase64(f); if (b) this.newEq.eq_images.push(b); } e.target.value = ''; },
         addAccessoryItem() { this.newEq.accessories_list.push({ name: '', images: [] }); },
         async addAccPhotos(e, idx) { for (const f of Array.from(e.target.files || [])) { const b = await this.toBase64(f); if (b) this.newEq.accessories_list[idx].images.push(b); } e.target.value = ''; },
-
-        async addEditEqPhotos(e) {
-          for (const f of Array.from(e.target.files || [])) {
-            const b = await this.toBase64(f);
-            if (b) { this.editModal.data.eq_images.push(b); this.editModal.mediaChanged = true; }
-          }
-          e.target.value = '';
-        },
-        async addEditAccPhotos(e, idx) {
-          for (const f of Array.from(e.target.files || [])) {
-            const b = await this.toBase64(f);
-            if (b) { this.editModal.data.accessories_list[idx].images.push(b); this.editModal.mediaChanged = true; }
-          }
-          e.target.value = '';
-        },
+        async addEditEqPhotos(e) { for (const f of Array.from(e.target.files || [])) { const b = await this.toBase64(f); if (b) { this.editModal.data.eq_images.push(b); this.editModal.mediaChanged = true; } } e.target.value = ''; },
+        async addEditAccPhotos(e, idx) { for (const f of Array.from(e.target.files || [])) { const b = await this.toBase64(f); if (b) { this.editModal.data.accessories_list[idx].images.push(b); this.editModal.mediaChanged = true; } } e.target.value = ''; },
 
         openPm(eq, type) {
           let items = this.templates.filter(r =>
@@ -1175,7 +1146,12 @@
               { Task_No: "3", Check_Item: "Phụ kiện đi kèm", Standard: "Đầy đủ phụ kiện theo danh mục quy định" }
             ];
           }
-          this.modal = { open: true, eq, type, items: items.map((c, i) => ({ ...c, Task_No: c.Task_No || String(i + 1), result: 'Pass' })), fail_reason: '', corrective_action: '', performed_by: this.activeOperator };
+          this.modal = {
+            open: true, eq, type,
+            items: items.map((c, i) => ({ ...c, Task_No: c.Task_No || String(i + 1), result: 'Pass' })),
+            fail_reason: '', corrective_action: '', performed_by: this.activeOperator,
+            pm_mode: 'On-time', pm_date: this.meta.shiftDate || this.meta.today, pm_shift: this.meta.currentShift, late_reason: ''
+          };
         },
         openPmDetail(record) {
           if (!record) return;
@@ -1204,7 +1180,16 @@
           this.loading = true;
           try {
             const base64 = await this.toBase64(file);
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code, equipment_name: this.modal.eq.Equipment_Name, pm_type: this.modal.type, final_result: this.hasFail ? 'Fail' : 'Pass', fail_reason: this.modal.fail_reason, corrective_action: this.modal.corrective_action, performed_by: this.modal.performed_by, checklist: this.modal.items, image_base64: base64 }) })).json();
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code, equipment_name: this.modal.eq.Equipment_Name,
+                pm_type: this.modal.type, final_result: this.hasFail ? 'Fail' : 'Pass',
+                fail_reason: this.modal.fail_reason, corrective_action: this.modal.corrective_action,
+                performed_by: this.modal.performed_by, checklist: this.modal.items, image_base64: base64,
+                pm_mode: this.modal.pm_mode, pm_date: this.modal.pm_date, pm_shift: this.modal.pm_shift, late_reason: this.modal.late_reason
+              })
+            })).json();
             if (!data.success) return alert("Lỗi lưu PM: " + (data.error || data.message));
             this.modal.open = false; await this.refresh(); alert("Đã lưu kết quả PM!");
           } finally { this.loading = false; }
@@ -1269,8 +1254,7 @@
               calib_date: this.toMonthInput(eq.Calib_Date), calib_due_date: this.toMonthInput(eq.Calib_Due),
               calib_by: eq.Calib_By || 'E', status: eq.Status || 'Pass', receiver: eq.Receiver || '',
               accessories: eq.Accessories || '', wi_url: eq.WI_URL || '', note: eq.Note || '',
-              eq_images: [...eqImages],
-              accessories_list: JSON.parse(JSON.stringify(accessories || [])),
+              eq_images: [...eqImages], accessories_list: JSON.parse(JSON.stringify(accessories || [])),
               pm_templates: {
                 Daily: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'daily').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
                 Weekly: this.templates.filter(r => String(r.Equipment_Code||'').trim().toLowerCase() === code.toLowerCase() && String(r.PM_Type||'').trim().toLowerCase() === 'weekly').map(r => ({ Check_Item: r.Check_Item, Standard: r.Standard })),
@@ -1283,26 +1267,9 @@
           this.loading = true;
           try {
             const cleanAcc = (this.editModal.data.accessories_list || []).filter(a => (a.name && a.name.trim() !== '') || (a.images && a.images.length > 0));
-            const res = await fetch(API_URL, {
-              method: 'POST',
-              body: JSON.stringify({
-                action: 'UPDATE_EQUIPMENT',
-                role: this.auth.role,
-                original_code: this.editModal.original_code,
-                media_changed: this.editModal.mediaChanged,
-                ...this.editModal.data,
-                accessories_list: cleanAcc
-              })
-            });
-            const data = await res.json();
-            if (!data.success) {
-              alert("Lỗi cập nhật: " + (data.error || data.message || "Không xác định"));
-              await this.refresh();
-              return;
-            }
-            this.editModal.open = false;
-            await this.refresh();
-            alert("Đã cập nhật thông tin, hình ảnh & nội dung PM!");
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'UPDATE_EQUIPMENT', role: this.auth.role, original_code: this.editModal.original_code, media_changed: this.editModal.mediaChanged, ...this.editModal.data, accessories_list: cleanAcc }) })).json();
+            if (!data.success) { alert("Lỗi cập nhật: " + (data.error || data.message)); await this.refresh(); return; }
+            this.editModal.open = false; await this.refresh(); alert("Đã cập nhật!");
           } finally { this.loading = false; }
         },
         async deleteEq(eq) {
