@@ -6,7 +6,6 @@
   <title>IPQC Equipment & PM Control</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans" x-data="app()" x-init="init()">
 
@@ -135,7 +134,7 @@
             </div>
           </div>
 
-          <div @click="tab='history'" class="bg-white p-4 rounded-xl shadow border-l-4 border-red-600 cursor-pointer hover:bg-red-50/40">
+          <div @click="goHistoryFail()" class="bg-white p-4 rounded-xl shadow border-l-4 border-red-600 cursor-pointer hover:bg-red-50/40">
             <div class="text-xs font-bold text-slate-500 uppercase">Lỗi PM (Pending / Closed)</div>
             <div class="text-2xl font-extrabold text-red-600 mt-1" x-text="failStats.totalFail"></div>
             <div class="text-xs mt-1 flex gap-2">
@@ -228,10 +227,10 @@
           </div>
         </div>
 
-        <!-- BẢNG CHI TIẾT TỪNG NGÀY & TỪNG CA -->
+        <!-- BẢNG CHI TIẾT TỪNG NGÀY & TỪNG CA (BẮT ĐẦU TỪ CA ĐÊM 07/12/2026) -->
         <div class="bg-white p-4 rounded-xl shadow space-y-3 overflow-x-auto">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
-            <h3 class="font-bold text-sm text-blue-950">📅 Chi Tiết Thực Hiện PM Từng Ngày & Từng Ca (Tính từ <span x-text="meta.appStartDate || '2026-12-07'"></span>)</h3>
+            <h3 class="font-bold text-sm text-blue-950">📅 Chi Tiết Thực Hiện PM Từng Ngày & Từng Ca (Tính từ Ca Đêm <span x-text="meta.appStartDate || '2026-12-07'"></span>)</h3>
             <span class="text-[11px] text-slate-500">Bấm vào từng Ca để xem máy còn thiếu, làm PM bù hoặc Admin sửa dữ liệu</span>
           </div>
           <table class="w-full text-left border-collapse text-xs">
@@ -250,14 +249,19 @@
                     <span x-show="row.date === (meta.shiftDate || meta.today)" class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px]">Ca hiện tại</span>
                   </td>
                   <td class="p-2.5 border">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span class="px-2 py-0.5 rounded-full font-bold text-[11px]" :class="row.day.missingCount === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'" x-text="row.day.missingCount === 0 ? '✓ Đủ Daily (' + row.day.doneDaily + '/' + row.day.totalDaily + ')' : '● Thiếu ' + row.day.missingCount + '/' + row.day.totalDaily + ' Daily'"></span>
-                        <span x-show="row.day.weeklyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]" x-text="'Weekly: ' + row.day.weeklyCount"></span>
-                        <span x-show="row.day.quarterlyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]" x-text="'Quarterly: ' + row.day.quarterlyCount"></span>
+                    <template x-if="row.dayNotApplicable">
+                      <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 italic text-[11px]">Chưa áp dụng (Bắt đầu từ Ca Đêm 07/12)</span>
+                    </template>
+                    <template x-if="!row.dayNotApplicable">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span class="px-2 py-0.5 rounded-full font-bold text-[11px]" :class="row.day.missingCount === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'" x-text="row.day.missingCount === 0 ? '✓ Đủ Daily (' + row.day.doneDaily + '/' + row.day.totalDaily + ')' : '● Thiếu ' + row.day.missingCount + '/' + row.day.totalDaily + ' Daily'"></span>
+                          <span x-show="row.day.weeklyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]" x-text="'Weekly: ' + row.day.weeklyCount"></span>
+                          <span x-show="row.day.quarterlyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]" x-text="'Quarterly: ' + row.day.quarterlyCount"></span>
+                        </div>
+                        <button type="button" @click="openShiftDetail(row.date, 'Day')" class="px-2.5 py-1 rounded text-[11px] font-bold" :class="row.day.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'" x-text="row.day.missingCount > 0 ? 'Xem & Bù (' + row.day.missingCount + ')' : 'Xem / Sửa'"></button>
                       </div>
-                      <button type="button" @click="openShiftDetail(row.date, 'Day')" class="px-2.5 py-1 rounded text-[11px] font-bold" :class="row.day.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'" x-text="row.day.missingCount > 0 ? 'Xem & Bù (' + row.day.missingCount + ')' : 'Xem / Sửa'"></button>
-                    </div>
+                    </template>
                   </td>
                   <td class="p-2.5 border">
                     <template x-if="row.nightNotStarted"><span class="text-slate-400 italic">Chưa đến ca Đêm</span></template>
@@ -320,19 +324,25 @@
                     <template x-if="String(eq.PM_Freq).includes('Daily')">
                       <div>
                         <span x-show="eq.pending_daily" class="inline-block px-2 py-0.5 rounded-full font-bold bg-red-600 text-white animate-pulse">● Chưa PM Daily (<span x-text="meta.currentShift"></span>)</span>
-                        <button type="button" x-show="!eq.pending_daily" @click="openPmDetail(eq.last_daily)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline">✓ Daily: <span x-text="eq.last_daily_date"></span></button>
+                        <button type="button" x-show="!eq.pending_daily" @click="openPmDetail(eq.last_daily)" class="px-2 py-0.5 rounded-full font-semibold underline" :class="eq.last_daily?.Final_Result==='On Loan' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'">
+                          <span x-text="eq.last_daily?.Final_Result==='On Loan' ? '📦 Mượn: ' : '✓ Daily: '"></span><span x-text="eq.last_daily_date"></span>
+                        </button>
                       </div>
                     </template>
                     <template x-if="String(eq.PM_Freq).includes('Weekly')">
                       <div>
                         <span x-show="eq.pending_weekly" class="inline-block px-2 py-0.5 rounded-full font-bold bg-orange-500 text-white">● Chưa PM Tuần (Ca <span x-text="pmSettings.weekly_assigned_shift"></span>)</span>
-                        <button type="button" x-show="!eq.pending_weekly" @click="openPmDetail(eq.last_weekly)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline">✓ Tuần: <span x-text="eq.last_weekly_date"></span></button>
+                        <button type="button" x-show="!eq.pending_weekly" @click="openPmDetail(eq.last_weekly)" class="px-2 py-0.5 rounded-full font-semibold underline" :class="eq.last_weekly?.Final_Result==='On Loan' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'">
+                          <span x-text="eq.last_weekly?.Final_Result==='On Loan' ? '📦 Mượn: ' : '✓ Tuần: '"></span><span x-text="eq.last_weekly_date"></span>
+                        </button>
                       </div>
                     </template>
                     <template x-if="String(eq.PM_Freq).includes('Quarterly')">
                       <div>
                         <span x-show="eq.pending_quarterly" class="inline-block px-2 py-0.5 rounded-full font-bold bg-purple-600 text-white">● Cần PM Quý <span x-text="eq.last_quarterly_date ? '('+eq.last_quarterly_date+')' : ''"></span></span>
-                        <button type="button" x-show="!eq.pending_quarterly" @click="openPmDetail(eq.last_quarterly)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline">✓ Quý: <span x-text="eq.last_quarterly_date"></span> → <span x-text="eq.next_quarterly_due"></span></button>
+                        <button type="button" x-show="!eq.pending_quarterly" @click="openPmDetail(eq.last_quarterly)" class="px-2 py-0.5 rounded-full font-semibold underline" :class="eq.last_quarterly?.Final_Result==='On Loan' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'">
+                          <span x-text="eq.last_quarterly?.Final_Result==='On Loan' ? '📦 Mượn: ' : '✓ Quý: '"></span><span x-text="eq.last_quarterly_date"></span> → <span x-text="eq.next_quarterly_due"></span>
+                        </button>
                       </div>
                     </template>
                   </td>
@@ -384,6 +394,7 @@
                   <div class="flex items-center gap-1.5">
                     <span class="text-xs font-extrabold text-red-600" x-text="eq.Equipment_Code"></span>
                     <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold" x-text="eq.PM_Freq"></span>
+                    <span x-show="eq.is_loaned" class="px-1.5 py-0.5 rounded bg-yellow-200 text-yellow-900 text-[10px] font-bold" x-text="'Mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
                   </div>
                   <h3 class="font-bold text-sm text-slate-900 mt-0.5" x-text="eq.Equipment_Name"></h3>
                   <div class="text-[11px] text-slate-500">Asset: <strong x-text="eq.Asset_No || 'N/A'"></strong> • Bắt đầu: <span x-text="formatDate(eq.Date_Begin)"></span></div>
@@ -410,19 +421,19 @@
                 <template x-if="String(eq.PM_Freq).includes('Daily')">
                   <span>
                     <span x-show="eq.pending_daily" class="px-2 py-0.5 rounded-full font-bold bg-red-600 text-white">● Chưa PM Daily (<span x-text="meta.currentShift"></span>)</span>
-                    <button type="button" x-show="!eq.pending_daily" @click="openPmDetail(eq.last_daily)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline">✓ Daily: <span x-text="eq.last_daily_date"></span></button>
+                    <button type="button" x-show="!eq.pending_daily" @click="openPmDetail(eq.last_daily)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline"><span x-text="eq.last_daily?.Final_Result==='On Loan' ? '📦 Mượn: ' : '✓ Daily: '"></span><span x-text="eq.last_daily_date"></span></button>
                   </span>
                 </template>
                 <template x-if="String(eq.PM_Freq).includes('Weekly')">
                   <span>
                     <span x-show="eq.pending_weekly" class="px-2 py-0.5 rounded-full font-bold bg-orange-500 text-white">● Chưa PM Tuần</span>
-                    <button type="button" x-show="!eq.pending_weekly" @click="openPmDetail(eq.last_weekly)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline">✓ Tuần: <span x-text="eq.last_weekly_date"></span></button>
+                    <button type="button" x-show="!eq.pending_weekly" @click="openPmDetail(eq.last_weekly)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline"><span x-text="eq.last_weekly?.Final_Result==='On Loan' ? '📦 Mượn: ' : '✓ Tuần: '"></span><span x-text="eq.last_weekly_date"></span></button>
                   </span>
                 </template>
                 <template x-if="String(eq.PM_Freq).includes('Quarterly')">
                   <span>
                     <span x-show="eq.pending_quarterly" class="px-2 py-0.5 rounded-full font-bold bg-purple-600 text-white">● Cần PM Quý</span>
-                    <button type="button" x-show="!eq.pending_quarterly" @click="openPmDetail(eq.last_quarterly)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline">✓ Quý: <span x-text="eq.last_quarterly_date"></span> → <span x-text="eq.next_quarterly_due"></span></button>
+                    <button type="button" x-show="!eq.pending_quarterly" @click="openPmDetail(eq.last_quarterly)" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 underline"><span x-text="eq.last_quarterly?.Final_Result==='On Loan' ? '📦 Mượn: ' : '✓ Quý: '"></span><span x-text="eq.last_quarterly_date"></span></button>
                   </span>
                 </template>
               </div>
@@ -446,7 +457,7 @@
         </div>
       </section>
 
-      <!-- TAB 2: SỔ MƯỢN / TRẢ (FIX KÝ MOBILE + MASTER SỬA/XÓA) -->
+      <!-- TAB 2: SỔ MƯỢN / TRẢ (KÝ TAY NATIVE CANVAS 100% CHẠY TRÊN IPHONE + PHƯƠNG ÁN XÁC NHẬN MÃ NV) -->
       <section x-show="tab==='loan'" class="space-y-4">
         <div class="bg-white p-4 rounded-xl shadow">
           <h2 class="font-bold text-base text-blue-900 mb-3">Phiếu Cho Mượn Thiết Bị IPQC</h2>
@@ -470,16 +481,43 @@
               <label class="block text-xs font-bold text-blue-900 mb-1">📷 Ảnh lúc giao mượn *</label>
               <input type="file" id="loanPhotoInput" accept="image/*" capture="environment" required class="text-xs w-full" />
             </div>
-            <div class="md:col-span-2">
-              <div class="flex justify-between items-center mb-1">
-                <label class="block text-xs font-semibold">Chữ ký người mượn * (Ký trực tiếp bằng tay trong khung trắng)</label>
-                <button type="button" @click="pad && pad.clear()" class="text-xs text-red-600 font-bold underline">Ký lại</button>
+
+            <!-- CHỌN PHƯƠNG THỨC XÁC NHẬN NGƯỜI MƯỢN (KÝ TAY HOẶC MÃ NV) -->
+            <div class="md:col-span-2 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Xác nhận của người mượn *:</span>
+                <div class="flex gap-1.5 text-xs">
+                  <button type="button" @click="setLoanConfirmMode('sign')" :class="loanForm.confirm_mode==='sign' ? 'bg-blue-700 text-white' : 'bg-slate-100 border text-slate-700'" class="px-2.5 py-1 rounded font-bold">✍️ Ký tay</button>
+                  <button type="button" @click="setLoanConfirmMode('code')" :class="loanForm.confirm_mode==='code' ? 'bg-emerald-600 text-white' : 'bg-slate-100 border text-slate-700'" class="px-2.5 py-1 rounded font-bold">✅ Xác nhận Mã NV</button>
+                </div>
               </div>
-              <canvas id="signPad" style="touch-action: none; -webkit-user-select: none; user-select: none;" class="border-2 border-blue-400 rounded-lg w-full h-44 bg-white block"></canvas>
+
+              <!-- Chế độ 1: Ký tay Native Canvas (tương thích 100% iOS 15.5 & Android) -->
+              <div x-show="loanForm.confirm_mode === 'sign'">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-[11px] text-slate-500">Dùng ngón tay hoặc chuột ký trực tiếp vào khung trắng bên dưới</span>
+                  <button type="button" @click="clearSignCanvas()" class="text-xs text-red-600 font-bold underline">Xóa ký lại</button>
+                </div>
+                <canvas id="signPad" style="touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;" class="border-2 border-blue-500 rounded-lg w-full h-44 bg-white block cursor-crosshair"></canvas>
+              </div>
+
+              <!-- Chế độ 2: Xác nhận nhanh bằng Mã NV (Phương án dự phòng khi đeo găng / điện thoại khó ký) -->
+              <div x-show="loanForm.confirm_mode === 'code'" class="p-3 bg-emerald-50 border border-emerald-300 rounded-lg space-y-2 text-xs">
+                <div>
+                  <label class="block font-bold text-emerald-900 mb-1">Mã nhân viên người mượn (Employee ID) *</label>
+                  <input type="text" x-model="loanForm.borrower_emp_id" :required="loanForm.confirm_mode==='code'" placeholder="VD: VN12345..." class="w-full border rounded p-2 bg-white font-semibold" />
+                </div>
+                <label class="flex items-start gap-2 cursor-pointer text-emerald-950 font-semibold">
+                  <input type="checkbox" x-model="loanForm.borrower_agreed" class="mt-0.5 w-4 h-4 accent-emerald-600" />
+                  <span>Tôi xác nhận đã nhận thiết bị và phụ kiện đúng tình trạng như hình ảnh chụp kèm theo.</span>
+                </label>
+              </div>
             </div>
-            <div class="flex items-end"><button type="submit" :disabled="loading" class="w-full py-2.5 bg-blue-700 text-white font-bold rounded-lg" x-text="loading?'Đang lưu...':'Xác Nhận Cho Mượn'"></button></div>
+
+            <div class="flex items-end"><button type="submit" :disabled="loading" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg shadow" x-text="loading?'Đang lưu...':'Xác Nhận Cho Mượn'"></button></div>
           </form>
         </div>
+
         <div class="bg-white rounded-xl shadow overflow-auto max-h-[60vh] border border-slate-200">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-20"><tr class="bg-slate-800 text-white uppercase"><th class="p-3">Ngày/Ca/Giờ</th><th class="p-3">Thiết Bị</th><th class="p-3">Người Mượn</th><th class="p-3">IPQC Giao</th><th class="p-3">Trạng Thái</th><th class="p-3 text-right">Thao Tác</th></tr></thead>
@@ -507,64 +545,106 @@
         </div>
       </section>
 
-      <!-- TAB 3: LỊCH SỬ PM (CỐ ĐỊNH TIÊU ĐỀ + HÀNH ĐỘNG KHẮC PHỤC + ACTION TỪ LEADER) -->
-      <section x-show="tab==='history'" class="bg-white rounded-xl shadow overflow-auto max-h-[75vh] border border-slate-200">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="sticky top-0 z-20">
-            <tr class="bg-slate-800 text-white uppercase">
-              <th class="p-3">Ngày / Ca PM</th>
-              <th class="p-3">Mã Thiết Bị</th>
-              <th class="p-3">Loại PM</th>
-              <th class="p-3">Kết Quả</th>
-              <th class="p-3">Trạng Thái PM</th>
-              <th class="p-3">Nguyên Nhân Fail</th>
-              <th class="p-3">Hành Động (KTV)</th>
-              <th class="p-3">Action Từ Leader & Trạng Thái Lỗi</th>
-              <th class="p-3">KTV</th>
-              <th class="p-3 text-right">Thao Tác</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-            <template x-for="(h, i) in history" :key="h._row || i">
-              <tr :class="h.Final_Result==='Fail' && (h.Issue_Status||'Pending')!=='Closed' ? 'bg-red-50/60' : 'hover:bg-slate-50'">
-                <td class="p-3 font-semibold whitespace-nowrap" x-text="formatDate(h.Check_Date) + ' (' + h.Shift + ')'"></td>
-                <td class="p-3 font-bold text-red-600 whitespace-nowrap" x-text="h.Equipment_Code"></td>
-                <td class="p-3" x-text="h.PM_Type"></td>
-                <td class="p-3 font-bold" :class="h.Final_Result==='Pass'?'text-emerald-600':'text-red-600'" x-text="h.Final_Result"></td>
-                <td class="p-3">
-                  <span class="px-2 py-0.5 rounded-full font-bold text-[10px]" :class="!h.PM_Status || h.PM_Status==='Đúng hạn' ? 'bg-emerald-100 text-emerald-800' : (String(h.PM_Status).includes('Trễ') ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')" x-text="h.PM_Status || 'Đúng hạn'"></span>
-                  <div x-show="h.Late_Reason" class="text-[10px] text-amber-800 mt-0.5" x-text="'Lý do: ' + h.Late_Reason"></div>
-                  <div class="text-[10px] text-slate-400 mt-0.5" x-text="formatDateTime(h.Timestamp)"></div>
-                </td>
-                <td class="p-3 max-w-[160px]" x-text="h.Fail_Reason || '-'"></td>
-                <td class="p-3 max-w-[160px]" x-text="h.Corrective_Action || '-'"></td>
-                <td class="p-3 max-w-[200px]">
-                  <template x-if="h.Final_Result === 'Fail'">
-                    <div class="space-y-1">
-                      <div>
-                        <span class="px-2 py-0.5 rounded-full font-bold text-[10px]" :class="(h.Issue_Status || 'Pending') === 'Closed' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-600 text-white'" x-text="h.Issue_Status || 'Pending'"></span>
-                        <span x-show="h.Issue_Due_Date" class="ml-1 text-[10px] font-bold text-amber-800" x-text="'Due: ' + formatDate(h.Issue_Due_Date)"></span>
-                      </div>
-                      <div class="text-slate-700" x-text="h.Leader_Action || '(Chưa có Action từ Leader)'"></div>
-                    </div>
-                  </template>
-                  <template x-if="h.Final_Result !== 'Fail'"><span class="text-slate-400">-</span></template>
-                </td>
-                <td class="p-3 whitespace-nowrap" x-text="h.Performed_By"></td>
-                <td class="p-3 text-right whitespace-nowrap space-x-1">
-                  <button type="button" @click="openPmDetail(h)" class="px-2 py-1 bg-blue-600 text-white rounded font-bold">Xem</button>
-                  <button x-show="h.Final_Result === 'Fail' && isLeaderOrMaster" type="button" @click="openLeaderAction(h)" class="px-2 py-1 bg-purple-600 text-white rounded font-bold">⚡ Leader</button>
-                  <template x-if="auth.role==='master'">
-                    <span class="inline-flex gap-1">
-                      <button type="button" @click="openEditPmRecord(h)" class="px-2 py-1 bg-amber-500 text-white rounded font-bold">Sửa</button>
-                      <button type="button" @click="deletePmRecord(h)" class="px-2 py-1 bg-red-600 text-white rounded font-bold">Xóa</button>
-                    </span>
-                  </template>
-                </td>
+      <!-- TAB 3: LỊCH SỬ PM (THANH TÌM KIẾM & BỘ LỌC FAIL / PENDING / CLOSED / NGÀY / LOẠI PM) -->
+      <section x-show="tab==='history'" class="space-y-3">
+        <!-- Thanh tìm kiếm & Bộ lọc -->
+        <div class="bg-white p-3 rounded-xl shadow border border-slate-200 flex flex-wrap items-center gap-2 text-xs">
+          <input type="text" x-model="historyFilter.search" placeholder="🔍 Tìm mã TB, lỗi Fail, hành động, KTV..." class="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-xs bg-slate-50 focus:bg-white" />
+
+          <!-- Lọc nhanh Kết quả (All / Fail / Pass / On Loan) -->
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+            <button type="button" @click="historyFilter.result='all'" :class="historyFilter.result==='all' ? 'bg-slate-800 text-white' : 'text-slate-700 hover:bg-white'" class="px-2.5 py-1 rounded font-bold">Tất cả</button>
+            <button type="button" @click="historyFilter.result='Fail'" :class="historyFilter.result==='Fail' ? 'bg-red-600 text-white' : 'text-red-700 hover:bg-white'" class="px-2.5 py-1 rounded font-bold">🔴 FAIL</button>
+            <button type="button" @click="historyFilter.result='Pass'" :class="historyFilter.result==='Pass' ? 'bg-emerald-600 text-white' : 'text-emerald-700 hover:bg-white'" class="px-2.5 py-1 rounded font-bold">✓ Pass</button>
+            <button type="button" @click="historyFilter.result='On Loan'" :class="historyFilter.result==='On Loan' ? 'bg-amber-600 text-white' : 'text-amber-800 hover:bg-white'" class="px-2.5 py-1 rounded font-bold">📦 Mượn</button>
+          </div>
+
+          <!-- Lọc Trạng thái Action (Pending / Closed) -->
+          <select x-model="historyFilter.issueStatus" class="border rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+            <option value="all">Trạng thái Action: Tất cả</option>
+            <option value="Pending">🔴 Pending (Chưa xong)</option>
+            <option value="Closed">🟢 Closed (Đã xong)</option>
+            <option value="NoAction">⚠️ Fail chưa có Action</option>
+          </select>
+
+          <!-- Lọc theo Ngày PM -->
+          <input type="date" x-model="historyFilter.date" title="Lọc theo ngày PM" class="border rounded-lg px-2.5 py-1.5 bg-white font-semibold" />
+
+          <!-- Lọc theo Loại PM (Ngày / Tuần / Quý) -->
+          <select x-model="historyFilter.pmType" class="border rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+            <option value="all">Loại PM: Tất cả</option>
+            <option value="Daily">PM Ngày (Daily)</option>
+            <option value="Weekly">PM Tuần (Weekly)</option>
+            <option value="Quarterly">PM Quý (Quarterly)</option>
+          </select>
+
+          <button type="button" @click="resetHistoryFilter()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold">↺ Xóa lọc</button>
+          <span class="text-slate-500 ml-auto font-semibold">Hiện: <strong class="text-blue-900" x-text="filteredHistory.length"></strong>/<span x-text="history.length"></span></span>
+        </div>
+
+        <!-- Bảng Lịch Sử PM cố định tiêu đề -->
+        <div class="bg-white rounded-xl shadow overflow-auto max-h-[70vh] border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 z-20">
+              <tr class="bg-slate-800 text-white uppercase">
+                <th class="p-3">Ngày / Ca PM</th>
+                <th class="p-3">Mã Thiết Bị</th>
+                <th class="p-3">Loại PM</th>
+                <th class="p-3">Kết Quả</th>
+                <th class="p-3">Trạng Thái PM</th>
+                <th class="p-3">Nguyên Nhân Fail</th>
+                <th class="p-3">Hành Động (KTV)</th>
+                <th class="p-3">Action Từ Leader & Trạng Thái Lỗi</th>
+                <th class="p-3">KTV</th>
+                <th class="p-3 text-right">Thao Tác</th>
               </tr>
-            </template>
-          </tbody>
-        </table>
+            </thead>
+            <tbody class="divide-y">
+              <template x-for="(h, i) in filteredHistory" :key="h._row || i">
+                <tr :class="h.Final_Result==='Fail' && (h.Issue_Status||'Pending')!=='Closed' ? 'bg-red-50/60' : (h.Final_Result==='On Loan' ? 'bg-amber-50/50' : 'hover:bg-slate-50')">
+                  <td class="p-3 font-semibold whitespace-nowrap" x-text="formatDate(h.Check_Date) + ' (' + h.Shift + ')'"></td>
+                  <td class="p-3 font-bold text-red-600 whitespace-nowrap" x-text="h.Equipment_Code"></td>
+                  <td class="p-3" x-text="h.PM_Type"></td>
+                  <td class="p-3 font-bold whitespace-nowrap">
+                    <span x-show="h.Final_Result==='Pass'" class="text-emerald-600">Pass</span>
+                    <span x-show="h.Final_Result==='Fail'" class="text-red-600">Fail</span>
+                    <span x-show="h.Final_Result==='On Loan'" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900">📦 Đang mượn</span>
+                  </td>
+                  <td class="p-3">
+                    <span class="px-2 py-0.5 rounded-full font-bold text-[10px]" :class="!h.PM_Status || h.PM_Status==='Đúng hạn' ? 'bg-emerald-100 text-emerald-800' : (String(h.PM_Status).includes('Trễ') || String(h.PM_Status).includes('mượn') ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')" x-text="h.PM_Status || 'Đúng hạn'"></span>
+                    <div x-show="h.Late_Reason" class="text-[10px] text-amber-800 mt-0.5" x-text="h.Late_Reason"></div>
+                    <div class="text-[10px] text-slate-400 mt-0.5" x-text="formatDateTime(h.Timestamp)"></div>
+                  </td>
+                  <td class="p-3 max-w-[160px]" x-text="h.Fail_Reason || '-'"></td>
+                  <td class="p-3 max-w-[160px]" x-text="h.Corrective_Action || '-'"></td>
+                  <td class="p-3 max-w-[200px]">
+                    <template x-if="h.Final_Result === 'Fail'">
+                      <div class="space-y-1">
+                        <div>
+                          <span class="px-2 py-0.5 rounded-full font-bold text-[10px]" :class="(h.Issue_Status || 'Pending') === 'Closed' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-600 text-white'" x-text="h.Issue_Status || 'Pending'"></span>
+                          <span x-show="h.Issue_Due_Date" class="ml-1 text-[10px] font-bold text-amber-800" x-text="'Due: ' + formatDate(h.Issue_Due_Date)"></span>
+                        </div>
+                        <div class="text-slate-700" x-text="h.Leader_Action || '(Chưa có Action từ Leader)'"></div>
+                      </div>
+                    </template>
+                    <template x-if="h.Final_Result !== 'Fail'"><span class="text-slate-400">-</span></template>
+                  </td>
+                  <td class="p-3 whitespace-nowrap" x-text="h.Performed_By"></td>
+                  <td class="p-3 text-right whitespace-nowrap space-x-1">
+                    <button type="button" @click="openPmDetail(h)" class="px-2 py-1 bg-blue-600 text-white rounded font-bold">Xem</button>
+                    <button x-show="h.Final_Result === 'Fail' && isLeaderOrMaster" type="button" @click="openLeaderAction(h)" class="px-2 py-1 bg-purple-600 text-white rounded font-bold">⚡ Leader</button>
+                    <template x-if="auth.role==='master'">
+                      <span class="inline-flex gap-1">
+                        <button type="button" @click="openEditPmRecord(h)" class="px-2 py-1 bg-amber-500 text-white rounded font-bold">Sửa</button>
+                        <button type="button" @click="deletePmRecord(h)" class="px-2 py-1 bg-red-600 text-white rounded font-bold">Xóa</button>
+                      </span>
+                    </template>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <!-- TAB 4: NHẬP THIẾT BỊ MỚI -->
@@ -694,7 +774,7 @@
     </main>
   </div>
 
-  <!-- MODAL ACTION TỪ LEADER (LEON TIẾN / HARVEY MINH / MASTER) -->
+  <!-- MODAL ACTION TỪ LEADER -->
   <div x-show="leaderActionModal.open" class="fixed inset-0 bg-black/75 z-[56] flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
       <div class="flex justify-between items-center border-b pb-2">
@@ -707,10 +787,7 @@
         <div><strong>Hành động KTV:</strong> <span x-text="leaderActionModal.data.corrective_action || '-'"></span></div>
       </div>
       <form @submit.prevent="submitLeaderAction" class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Action từ Leader *</label>
-          <textarea x-model="leaderActionModal.data.leader_action" required rows="3" placeholder="Nhập phương án xử lý, mua linh kiện, gửi hiệu chuẩn..." class="w-full border rounded p-2"></textarea>
-        </div>
+        <div><label class="block font-bold text-slate-700 mb-1">Action từ Leader *</label><textarea x-model="leaderActionModal.data.leader_action" required rows="3" placeholder="Nhập phương án xử lý..." class="w-full border rounded p-2"></textarea></div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Trạng thái lỗi *</label>
@@ -719,10 +796,7 @@
               <option value="Closed">Closed (Đã xong - Đổi máy về OK)</option>
             </select>
           </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Due date hoàn thành *</label>
-            <input type="date" x-model="leaderActionModal.data.issue_due_date" required class="w-full border rounded p-2" />
-          </div>
+          <div><label class="block font-bold text-slate-700 mb-1">Due date hoàn thành *</label><input type="date" x-model="leaderActionModal.data.issue_due_date" required class="w-full border rounded p-2" /></div>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t">
           <button type="button" @click="leaderActionModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
@@ -735,10 +809,7 @@
   <!-- MODAL MASTER SỬA PHIẾU MƯỢN / TRẢ -->
   <div x-show="editLoanModal.open" class="fixed inset-0 bg-black/75 z-[56] flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
-      <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-base text-amber-800">✏️ Master Sửa Phiếu Mượn: <span x-text="editLoanModal.data.equipment_code"></span></h3>
-        <button @click="editLoanModal.open=false" class="text-2xl font-bold">&times;</button>
-      </div>
+      <div class="flex justify-between items-center border-b pb-2"><h3 class="font-bold text-base text-amber-800">✏️ Master Sửa Phiếu Mượn: <span x-text="editLoanModal.data.equipment_code"></span></h3><button @click="editLoanModal.open=false" class="text-2xl font-bold">&times;</button></div>
       <form @submit.prevent="submitEditLoan" class="grid grid-cols-2 gap-2.5 text-xs">
         <div><label class="font-semibold block mb-0.5">Ngày mượn</label><input type="date" x-model="editLoanModal.data.loan_date" required class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">Giờ mượn</label><input type="text" x-model="editLoanModal.data.loan_time" placeholder="HH:mm" class="w-full border rounded p-1.5" /></div>
@@ -747,10 +818,7 @@
         <div><label class="font-semibold block mb-0.5">SĐT / Ext</label><input type="text" x-model="editLoanModal.data.phone_number" class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">IPQC giao</label><input type="text" x-model="editLoanModal.data.loan_confirmer" class="w-full border rounded p-1.5" /></div>
         <div class="col-span-2"><label class="font-semibold block mb-0.5">Trạng thái</label><select x-model="editLoanModal.data.return_status" class="w-full border rounded p-1.5"><option value="Đang mượn">Đang mượn</option><option value="Đã trả (OK)">Đã trả (OK)</option><option value="Hư hỏng/Thiếu PK">Hư hỏng / Thiếu PK</option></select></div>
-        <div class="col-span-2 flex justify-end gap-2 pt-2 border-t">
-          <button type="button" @click="editLoanModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
-          <button type="submit" :disabled="loading" class="px-4 py-1.5 bg-amber-600 text-white font-bold rounded">Lưu Thay Đổi</button>
-        </div>
+        <div class="col-span-2 flex justify-end gap-2 pt-2 border-t"><button type="button" @click="editLoanModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button><button type="submit" :disabled="loading" class="px-4 py-1.5 bg-amber-600 text-white font-bold rounded">Lưu Thay Đổi</button></div>
       </form>
     </div>
   </div>
@@ -787,7 +855,7 @@
                 <tr class="hover:bg-slate-50">
                   <td class="p-2 border font-bold text-red-600" x-text="r.Equipment_Code"></td>
                   <td class="p-2 border" x-text="r.PM_Type"></td>
-                  <td class="p-2 border font-bold" :class="r.Final_Result==='Pass'?'text-emerald-600':'text-red-600'" x-text="r.Final_Result"></td>
+                  <td class="p-2 border font-bold" :class="r.Final_Result==='Pass'?'text-emerald-600':(r.Final_Result==='On Loan'?'text-amber-700':'text-red-600')" x-text="r.Final_Result"></td>
                   <td class="p-2 border"><span x-text="r.PM_Status || 'Đúng hạn'"></span></td>
                   <td class="p-2 border" x-text="r.Performed_By"></td>
                   <td class="p-2 border text-right whitespace-nowrap space-x-1">
@@ -812,18 +880,15 @@
   <!-- MODAL ADMIN SỬA BẢN GHI PM -->
   <div x-show="editPmModal.open" class="fixed inset-0 bg-black/75 z-[55] flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-xl max-w-2xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-base text-amber-800">✏️ Admin Chỉnh Sửa Bản Ghi PM: <span class="text-red-600" x-text="editPmModal.data.equipment_code"></span></h3>
-        <button @click="editPmModal.open=false" class="text-2xl font-bold">&times;</button>
-      </div>
+      <div class="flex justify-between items-center border-b pb-2"><h3 class="font-bold text-base text-amber-800">✏️ Admin Chỉnh Sửa Bản Ghi PM: <span class="text-red-600" x-text="editPmModal.data.equipment_code"></span></h3><button @click="editPmModal.open=false" class="text-2xl font-bold">&times;</button></div>
       <form @submit.prevent="submitEditPmRecord" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
         <div><label class="font-semibold block mb-0.5">Ngày PM *</label><input type="date" x-model="editPmModal.data.check_date" required class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">Ca PM *</label><select x-model="editPmModal.data.shift" class="w-full border rounded p-1.5"><option value="Day">Day (Ca Ngày)</option><option value="Night">Night (Ca Đêm)</option></select></div>
         <div><label class="font-semibold block mb-0.5">Loại PM *</label><select x-model="editPmModal.data.pm_type" class="w-full border rounded p-1.5"><option value="Daily">Daily</option><option value="Weekly">Weekly</option><option value="Quarterly">Quarterly</option></select></div>
-        <div><label class="font-semibold block mb-0.5">Kết quả tổng *</label><select x-model="editPmModal.data.final_result" class="w-full border rounded p-1.5"><option value="Pass">Pass</option><option value="Fail">Fail</option></select></div>
+        <div><label class="font-semibold block mb-0.5">Kết quả tổng *</label><select x-model="editPmModal.data.final_result" class="w-full border rounded p-1.5"><option value="Pass">Pass</option><option value="Fail">Fail</option><option value="On Loan">On Loan (Đang mượn)</option></select></div>
         <div><label class="font-semibold block mb-0.5">Trạng thái PM</label><input type="text" x-model="editPmModal.data.pm_status" class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">Người thực hiện *</label><select x-model="editPmModal.data.performed_by" required class="w-full border rounded p-1.5 bg-white"><option :value="editPmModal.data.performed_by" x-text="editPmModal.data.performed_by"></option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
-        <div class="md:col-span-2"><label class="font-semibold block mb-0.5">Lý do trễ hạn / làm lại</label><input type="text" x-model="editPmModal.data.late_reason" class="w-full border rounded p-1.5" /></div>
+        <div class="md:col-span-2"><label class="font-semibold block mb-0.5">Lý do trễ hạn / làm lại / mượn</label><input type="text" x-model="editPmModal.data.late_reason" class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">Lý do FAIL</label><input type="text" x-model="editPmModal.data.fail_reason" class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">Hành động KTV</label><input type="text" x-model="editPmModal.data.corrective_action" class="w-full border rounded p-1.5" /></div>
         <div class="md:col-span-2"><label class="font-semibold block mb-0.5">Action từ Leader</label><input type="text" x-model="editPmModal.data.leader_action" class="w-full border rounded p-1.5" /></div>
@@ -844,7 +909,7 @@
     </div>
   </div>
 
-  <!-- MODAL CHECKLIST PM -->
+  <!-- MODAL CHECKLIST PM (CÓ TÙY CHỌN THIẾT BỊ ĐANG CHO MƯỢN - CHỈ BẬT KHI CÓ DỮ LIỆU ĐANG MƯỢN) -->
   <div x-show="modal.open" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-xl max-w-xl w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
@@ -852,6 +917,22 @@
         <button @click="modal.open=false" class="text-xl font-bold">&times;</button>
       </div>
       <form @submit.prevent="submitPm" class="space-y-3 text-sm">
+        <!-- Tùy chọn Thiết bị đang cho mượn -->
+        <div class="p-2.5 rounded-lg border text-xs" :class="modal.eq?.is_loaned ? 'bg-amber-50 border-amber-400' : 'bg-slate-50 border-slate-200 opacity-70'">
+          <label class="flex items-start gap-2" :class="modal.eq?.is_loaned ? 'cursor-pointer' : 'cursor-not-allowed'">
+            <input type="checkbox" x-model="modal.is_on_loan_skip" :disabled="!modal.eq?.is_loaned" class="mt-0.5 w-4 h-4 accent-amber-600" />
+            <div>
+              <span class="font-bold" :class="modal.eq?.is_loaned ? 'text-amber-900' : 'text-slate-500'">📦 Thiết bị đang cho mượn (Không thực hiện PM)</span>
+              <div x-show="modal.eq?.is_loaned" class="text-[11px] text-amber-800 mt-0.5">
+                Đang mượn bởi: <strong x-text="(modal.eq?.loan_info?.Borrower_Name || '-') + ' (' + (modal.eq?.loan_info?.Borrower_Dept || '-') + ')'"></strong>. Tích chọn để xác nhận bỏ qua PM kỳ này.
+              </div>
+              <div x-show="!modal.eq?.is_loaned" class="text-[11px] text-slate-400 mt-0.5">
+                Chỉ tích chọn được khi thiết bị đang có phiếu "Đang mượn" trên Sổ Mượn/Trả.
+              </div>
+            </div>
+          </label>
+        </div>
+
         <div class="p-2.5 bg-slate-100 border border-slate-300 rounded-lg space-y-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-slate-700">Chế độ thực hiện:</span>
@@ -864,27 +945,34 @@
           <div x-show="modal.pm_mode !== 'On-time'" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5 border-t border-slate-300">
             <div><label class="block font-semibold text-slate-700 mb-0.5">Ngày cần PM bù / làm lại *</label><input type="date" x-model="modal.pm_date" :min="meta.appStartDate || '2026-12-07'" :max="meta.today" :required="modal.pm_mode !== 'On-time'" class="w-full border rounded p-1.5 bg-white" /></div>
             <div><label class="block font-semibold text-slate-700 mb-0.5">Ca thực hiện *</label><select x-model="modal.pm_shift" class="w-full border rounded p-1.5 bg-white"><option value="Day">Ca Ngày (07:00 - 19:00)</option><option value="Night">Ca Đêm (19:00 - 07:00)</option></select></div>
-            <div class="sm:col-span-2"><label class="block font-semibold text-amber-800 mb-0.5">Lý do trễ hạn / làm lại *</label><input type="text" x-model="modal.late_reason" :required="modal.pm_mode !== 'On-time'" placeholder="VD: Ca trước quên PM..." class="w-full border border-amber-400 rounded p-1.5 bg-white" /></div>
+            <div class="sm:col-span-2"><label class="block font-semibold text-amber-800 mb-0.5">Lý do trễ hạn / làm lại *</label><input type="text" x-model="modal.late_reason" :required="modal.pm_mode !== 'On-time' && !modal.is_on_loan_skip" placeholder="VD: Ca trước quên PM..." class="w-full border border-amber-400 rounded p-1.5 bg-white" /></div>
           </div>
         </div>
-        <div class="space-y-2 max-h-52 overflow-y-auto">
-          <template x-for="(item, idx) in modal.items" :key="idx">
-            <div class="p-2.5 border rounded bg-slate-50 flex justify-between items-center gap-2">
-              <div><div class="font-bold text-xs" x-text="item.Task_No + '. ' + item.Check_Item"></div><div class="text-[11px] text-slate-600" x-text="item.Standard"></div></div>
-              <div class="flex gap-1 shrink-0">
-                <button type="button" @click="item.result='Pass'" :class="item.result==='Pass'?'bg-emerald-600 text-white':'bg-white border'" class="px-2.5 py-1 rounded text-xs font-bold">Pass</button>
-                <button type="button" @click="item.result='Fail'" :class="item.result==='Fail'?'bg-red-600 text-white':'bg-white border'" class="px-2.5 py-1 rounded text-xs font-bold">Fail</button>
+
+        <div x-show="!modal.is_on_loan_skip" class="space-y-3">
+          <div class="space-y-2 max-h-52 overflow-y-auto">
+            <template x-for="(item, idx) in modal.items" :key="idx">
+              <div class="p-2.5 border rounded bg-slate-50 flex justify-between items-center gap-2">
+                <div><div class="font-bold text-xs" x-text="item.Task_No + '. ' + item.Check_Item"></div><div class="text-[11px] text-slate-600" x-text="item.Standard"></div></div>
+                <div class="flex gap-1 shrink-0">
+                  <button type="button" @click="item.result='Pass'" :class="item.result==='Pass'?'bg-emerald-600 text-white':'bg-white border'" class="px-2.5 py-1 rounded text-xs font-bold">Pass</button>
+                  <button type="button" @click="item.result='Fail'" :class="item.result==='Fail'?'bg-red-600 text-white':'bg-white border'" class="px-2.5 py-1 rounded text-xs font-bold">Fail</button>
+                </div>
               </div>
-            </div>
-          </template>
+            </template>
+          </div>
+          <div x-show="hasFail" class="p-2 bg-red-50 border border-red-300 rounded space-y-1.5">
+            <input type="text" x-model="modal.fail_reason" :required="hasFail && !modal.is_on_loan_skip" placeholder="Lý do FAIL *" class="w-full border rounded p-1.5 text-xs" />
+            <input type="text" x-model="modal.corrective_action" :required="hasFail && !modal.is_on_loan_skip" placeholder="Hành động khắc phục *" class="w-full border rounded p-1.5 text-xs" />
+          </div>
+          <div class="p-2 bg-blue-50 border rounded"><label class="block text-xs font-bold text-blue-900 mb-1">📷 Hình ảnh bằng chứng *</label><input type="file" id="pmPhoto" accept="image/*" capture="environment" :required="!modal.is_on_loan_skip" class="text-xs w-full" /></div>
         </div>
-        <div x-show="hasFail" class="p-2 bg-red-50 border border-red-300 rounded space-y-1.5">
-          <input type="text" x-model="modal.fail_reason" :required="hasFail" placeholder="Lý do FAIL *" class="w-full border rounded p-1.5 text-xs" />
-          <input type="text" x-model="modal.corrective_action" :required="hasFail" placeholder="Hành động khắc phục *" class="w-full border rounded p-1.5 text-xs" />
-        </div>
-        <div class="p-2 bg-blue-50 border rounded"><label class="block text-xs font-bold text-blue-900 mb-1">📷 Hình ảnh bằng chứng *</label><input type="file" id="pmPhoto" accept="image/*" capture="environment" required class="text-xs w-full" /></div>
+
         <input type="text" x-model="modal.performed_by" :readonly="auth.role==='user'" required class="w-full border rounded p-2 bg-slate-50 font-semibold" />
-        <div class="flex justify-end gap-2"><button type="button" @click="modal.open=false" class="px-4 py-1.5 border rounded">Hủy</button><button type="submit" :disabled="loading" class="px-4 py-1.5 bg-blue-700 text-white font-bold rounded" x-text="loading?'Đang lưu...':'Xác Nhận & Gửi'"></button></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" @click="modal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
+          <button type="submit" :disabled="loading" class="px-4 py-1.5 text-white font-bold rounded" :class="modal.is_on_loan_skip ? 'bg-amber-600' : 'bg-blue-700'" x-text="loading ? 'Đang lưu...' : (modal.is_on_loan_skip ? 'Xác Nhận Đang Cho Mượn' : 'Xác Nhận & Gửi')"></button>
+        </div>
       </form>
     </div>
   </div>
@@ -954,12 +1042,15 @@
         </div>
         <button @click="pmDetailModal.open=false" class="text-2xl font-bold">&times;</button>
       </div>
+      <div x-show="pmDetailModal.record?.Final_Result === 'On Loan'" class="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 font-semibold">
+        📦 Thiết bị đang cho mượn nên không thực hiện PM kỳ này. (<span x-text="pmDetailModal.record?.Late_Reason || '-'"></span>)
+      </div>
       <div x-show="pmDetailModal.record?.Final_Result === 'Fail'" class="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs space-y-1">
         <div><strong>Nguyên nhân Fail:</strong> <span class="text-red-700" x-text="pmDetailModal.record?.Fail_Reason || '-'"></span></div>
         <div><strong>Hành động KTV:</strong> <span x-text="pmDetailModal.record?.Corrective_Action || '-'"></span></div>
         <div><strong>Action từ Leader:</strong> <span class="text-purple-800 font-semibold" x-text="pmDetailModal.record?.Leader_Action || '(Chưa cập nhật)'"></span> • <strong>Trạng thái:</strong> <span x-text="pmDetailModal.record?.Issue_Status || 'Pending'"></span> <span x-show="pmDetailModal.record?.Issue_Due_Date" x-text="'(Due: ' + formatDate(pmDetailModal.record?.Issue_Due_Date) + ')'"></span></div>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <div x-show="pmDetailModal.record?.Final_Result !== 'On Loan'" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         <div class="space-y-1.5 max-h-60 overflow-y-auto">
           <template x-for="(item, idx) in pmDetailModal.checklist" :key="idx">
             <div class="p-2 border rounded bg-slate-50 flex justify-between gap-2">
@@ -984,8 +1075,8 @@
       </div>
       <div class="space-y-3">
         <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1"><h4 class="font-bold text-blue-900">1. Đăng nhập & Chọn tên người sử dụng</h4><p>Đăng nhập bằng tài khoản IPQC ca làm việc, chọn đúng tên của bạn trong danh sách Techs rồi bấm <strong>Xác Nhận & Vào App</strong>.</p></div>
-        <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1"><h4 class="font-bold text-emerald-900">2. Thực hiện PM (Đúng hạn / Làm bù / Làm lại)</h4><p>Vào tab <strong>1. Master</strong> bấm <strong>Daily / Weekly / Quarterly</strong>. Nếu làm bù ngày/ca cũ, bấm trực tiếp vào ca đó trên <strong>Dashboard</strong> rồi chọn <strong>PM bù ngay</strong>.</p></div>
-        <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1"><h4 class="font-bold text-amber-900">3. Mượn / Trả thiết bị</h4><p>Chọn thiết bị, nhập thông tin người mượn, chụp ảnh lúc giao, ký tên trực tiếp bằng tay trong khung trắng rồi bấm <strong>Xác Nhận Cho Mượn</strong>.</p></div>
+        <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1"><h4 class="font-bold text-emerald-900">2. Thực hiện PM (Đúng hạn / Làm bù / Đang cho mượn)</h4><p>Vào tab <strong>1. Master</strong> bấm <strong>Daily / Weekly / Quarterly</strong>. Nếu thiết bị đang cho bộ phận khác mượn (đã có phiếu trên Sổ Mượn/Trả), tích vào mục <strong>📦 Thiết bị đang cho mượn</strong> để xác nhận không cần PM.</p></div>
+        <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1"><h4 class="font-bold text-amber-900">3. Mượn / Trả thiết bị</h4><p>Chọn thiết bị, nhập thông tin người mượn, chụp ảnh lúc giao. Người mượn có thể <strong>✍️ Ký tay</strong> trực tiếp trên màn hình hoặc chọn <strong>✅ Xác nhận Mã NV</strong> để xác nhận nhanh.</p></div>
       </div>
       <div class="flex justify-end pt-2 border-t"><button type="button" @click="guideOpen=false" class="px-5 py-2 bg-blue-700 text-white rounded-lg font-bold text-xs">Đã Hiểu & Đóng</button></div>
     </div>
@@ -1006,10 +1097,12 @@
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
         tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
-        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
+        historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all' },
+        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
         pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '' },
-        techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [], pad: null, signTouchBound: false,
-        modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '', pm_mode: 'On-time', pm_date: '', pm_shift: 'Day', late_reason: '' },
+        techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [],
+        signCanvas: null, signCtx: null, signDrawing: false, signHasInk: false, signBound: false,
+        modal: { open: false, eq: null, type: 'Daily', items: [], fail_reason: '', corrective_action: '', performed_by: '', pm_mode: 'On-time', pm_date: '', pm_shift: 'Day', late_reason: '', is_on_loan_skip: false },
         shiftDetailModal: { open: false, date: '', shift: 'Day', missingEqs: [], doneRecords: [] },
         leaderActionModal: { open: false, data: { row_index: 0, equipment_code: '', check_date: '', shift: '', performed_by: '', fail_reason: '', corrective_action: '', leader_action: '', issue_status: 'Pending', issue_due_date: '' } },
         editPmModal: { open: false, data: { row_index: 0, equipment_code: '', check_date: '', shift: 'Day', pm_type: 'Daily', final_result: 'Pass', fail_reason: '', corrective_action: '', performed_by: '', pm_status: 'Đúng hạn', late_reason: '', leader_action: '', issue_status: '', issue_due_date: '', checklist: [] } },
@@ -1018,7 +1111,7 @@
         editModal: { open: false, original_code: '', mediaChanged: false, data: {} },
         pmDetailModal: { open: false, record: null, checklist: [] },
         galleryModal: { open: false, code: '', name: '', eqImages: [], accessories: [] },
-        loanForm: { equipment_code: '', borrower_name: '', borrower_dept: 'QM', phone_number: '', loan_confirmer: '' },
+        loanForm: { equipment_code: '', borrower_name: '', borrower_dept: 'QM', phone_number: '', loan_confirmer: '', confirm_mode: 'sign', borrower_emp_id: '', borrower_agreed: false },
         newEq: {
           equipment_code: '', asset_no: '', equipment_name: '', owner_dept: 'IPQC', used_place: 'IPQC',
           date_begin: '', calib_freq: 'Yearly', pm_freq: 'Daily/Weekly', calib_by: 'E',
@@ -1040,7 +1133,7 @@
             }
           }
           await this.refresh();
-          this.$watch('tab', v => { if (v === 'loan') setTimeout(() => this.initSignPad(), 200); });
+          this.$watch('tab', v => { if (v === 'loan' && this.loanForm.confirm_mode === 'sign') setTimeout(() => this.initSignCanvas(), 200); });
 
           // TỰ ĐỘNG CẬP NHẬT DỮ LIỆU MỖI 1 PHÚT (60 GIÂY)
           setInterval(() => {
@@ -1051,29 +1144,108 @@
           }, 60000);
         },
 
-        // KHỞI TẠO CHỮ KÝ MƯỢT TRÊN CẢ IPHONE (iOS 15.5) & ANDROID
-        initSignPad() {
+        setLoanConfirmMode(mode) {
+          this.loanForm.confirm_mode = mode;
+          if (mode === 'sign') setTimeout(() => this.initSignCanvas(), 150);
+        },
+
+        // NATIVE CANVAS SIGNATURE (CHẠY MƯỢT 100% TRÊN IPHONE iOS 15.5, ANDROID & DESKTOP)
+        initSignCanvas() {
           const c = document.getElementById('signPad');
           if (!c) return;
-          if (c.offsetWidth === 0 || c.offsetHeight === 0) {
-            setTimeout(() => this.initSignPad(), 200);
+          const rect = c.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) {
+            setTimeout(() => this.initSignCanvas(), 200);
             return;
           }
-          if (!this.signTouchBound) {
-            const blockScroll = (e) => { if (e.cancelable) e.preventDefault(); };
-            c.addEventListener('touchstart', blockScroll, { passive: false });
-            c.addEventListener('touchmove', blockScroll, { passive: false });
-            this.signTouchBound = true;
+          const dpr = Math.max(window.devicePixelRatio || 1, 1);
+          c.width = Math.round(rect.width * dpr);
+          c.height = Math.round(rect.height * dpr);
+          const ctx = c.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, rect.width, rect.height);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          this.signCanvas = c;
+          this.signCtx = ctx;
+          this.signHasInk = false;
+
+          if (!this.signBound) {
+            const getPos = (e) => {
+              const r = c.getBoundingClientRect();
+              const pt = (e.touches && e.touches.length > 0) ? e.touches[0] : e;
+              return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+            };
+            const startDraw = (e) => {
+              if (e.cancelable) e.preventDefault();
+              this.signDrawing = true;
+              const p = getPos(e);
+              this.signCtx.beginPath();
+              this.signCtx.moveTo(p.x, p.y);
+              this.signCtx.lineTo(p.x + 0.1, p.y + 0.1);
+              this.signCtx.stroke();
+              this.signHasInk = true;
+            };
+            const moveDraw = (e) => {
+              if (!this.signDrawing) return;
+              if (e.cancelable) e.preventDefault();
+              const p = getPos(e);
+              this.signCtx.lineTo(p.x, p.y);
+              this.signCtx.stroke();
+              this.signHasInk = true;
+            };
+            const endDraw = (e) => {
+              if (!this.signDrawing) return;
+              if (e.cancelable) e.preventDefault();
+              this.signDrawing = false;
+              this.signCtx.closePath();
+            };
+
+            c.addEventListener('touchstart', startDraw, { passive: false });
+            c.addEventListener('touchmove', moveDraw, { passive: false });
+            c.addEventListener('touchend', endDraw, { passive: false });
+            c.addEventListener('touchcancel', endDraw, { passive: false });
+            c.addEventListener('mousedown', startDraw);
+            window.addEventListener('mousemove', moveDraw);
+            window.addEventListener('mouseup', endDraw);
+            this.signBound = true;
           }
-          const ratio = Math.max(window.devicePixelRatio || 1, 1);
-          c.width = c.offsetWidth * ratio;
-          c.height = c.offsetHeight * ratio;
-          c.getContext('2d').scale(ratio, ratio);
-          if (this.pad) { try { this.pad.off(); } catch (e) {} }
-          this.pad = new SignaturePad(c, { backgroundColor: 'rgb(255, 255, 255)', penColor: 'rgb(15, 23, 42)', minWidth: 1.2, maxWidth: 2.8 });
+        },
+
+        clearSignCanvas() {
+          if (!this.signCanvas || !this.signCtx) return;
+          const rect = this.signCanvas.getBoundingClientRect();
+          this.signCtx.fillStyle = '#ffffff';
+          this.signCtx.fillRect(0, 0, rect.width, rect.height);
+          this.signHasInk = false;
+        },
+
+        generateStampSignature(name, empId, dept) {
+          const c = document.createElement('canvas');
+          c.width = 480; c.height = 160;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(10, 10, 460, 140);
+          ctx.fillStyle = '#065f46';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.fillText('XÁC NHẬN ĐIỆN TỬ (E-CONFIRM)', 26, 46);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.fillText(`${name} (${dept})`, 26, 84);
+          ctx.font = '15px sans-serif';
+          ctx.fillText(`Mã NV: ${empId}  |  ${new Date().toLocaleString('vi-VN', { hour12: false })}`, 26, 118);
+          return c.toDataURL('image/png');
         },
 
         goFilter(type) { this.pmFilter = type; this.tab = 'dashboard'; },
+        goHistoryFail() { this.historyFilter.result = 'Fail'; this.tab = 'history'; },
+        resetHistoryFilter() { this.historyFilter = { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all' }; },
         setPmMode(mode) {
           this.modal.pm_mode = mode;
           if (mode === 'On-time') { this.modal.pm_date = this.meta.shiftDate || this.meta.today; this.modal.pm_shift = this.meta.currentShift; this.modal.late_reason = ''; }
@@ -1138,7 +1310,29 @@
         get pendingQuarterlyCount() { return this.equipments.filter(e => e.pending_quarterly).length; },
         get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
 
-        // THỐNG KÊ BIỂU ĐỒ LỖI PM (DAILY / WEEKLY / QUARTERLY) & PENDING/CLOSED
+        // BỘ LỌC LỊCH SỬ PM
+        get filteredHistory() {
+          const kw = String(this.historyFilter.search || '').trim().toLowerCase();
+          return this.history.filter(h => {
+            if (this.historyFilter.result !== 'all' && String(h.Final_Result || '').trim() !== this.historyFilter.result) return false;
+            if (this.historyFilter.pmType !== 'all' && String(h.PM_Type || '').trim() !== this.historyFilter.pmType) return false;
+            if (this.historyFilter.date && this.formatDate(h.Check_Date) !== this.historyFilter.date) return false;
+            if (this.historyFilter.issueStatus !== 'all') {
+              if (String(h.Final_Result || '').trim() !== 'Fail') return false;
+              const st = String(h.Issue_Status || 'Pending').trim();
+              if (this.historyFilter.issueStatus === 'Pending' && st === 'Closed') return false;
+              if (this.historyFilter.issueStatus === 'Closed' && st !== 'Closed') return false;
+              if (this.historyFilter.issueStatus === 'NoAction' && String(h.Leader_Action || '').trim() !== '') return false;
+            }
+            if (kw) {
+              const hay = `${h.Equipment_Code || ''} ${h.Fail_Reason || ''} ${h.Corrective_Action || ''} ${h.Leader_Action || ''} ${h.Performed_By || ''} ${h.Late_Reason || ''}`.toLowerCase();
+              if (!hay.includes(kw)) return false;
+            }
+            return true;
+          });
+        },
+
+        // THỐNG KÊ BIỂU ĐỒ LỖI PM
         get failStats() {
           const fails = this.history.filter(h => String(h.Final_Result || '').trim() === 'Fail');
           const types = ['Daily', 'Weekly', 'Quarterly'];
@@ -1147,19 +1341,16 @@
             const closed = list.filter(f => String(f.Issue_Status || '').trim() === 'Closed').length;
             const pending = list.length - closed;
             const total = list.length;
-            return {
-              type: t, total, pending, closed,
-              pendingPct: total ? Math.round((pending / total) * 100) : 0,
-              closedPct: total ? Math.round((closed / total) * 100) : 0
-            };
+            return { type: t, total, pending, closed, pendingPct: total ? Math.round((pending / total) * 100) : 0, closedPct: total ? Math.round((closed / total) * 100) : 0 };
           });
           const pendingList = fails.filter(f => String(f.Issue_Status || 'Pending').trim() !== 'Closed');
-          const totalClosed = fails.length - pendingList.length;
-          return { totalFail: fails.length, totalPending: pendingList.length, totalClosed, bars, pendingList };
+          return { totalFail: fails.length, totalPending: pendingList.length, totalClosed: fails.length - pendingList.length, bars, pendingList };
         },
 
+        // CHI TIẾT TỪNG NGÀY (BẮT ĐẦU TỪ CA ĐÊM 2026-12-07)
         get dailyBreakdown() {
           const startStr = this.meta.appStartDate || '2026-12-07';
+          const startShift = this.meta.appStartShift || 'Night';
           const endStr = this.meta.shiftDate || this.meta.today;
           if (!endStr) return [];
           const dailyEqs = this.equipments.filter(e => String(e.PM_Freq).includes('Daily'));
@@ -1181,7 +1372,13 @@
                 quarterlyCount: recs.filter(r => String(r.PM_Type || '').trim() === 'Quarterly').length
               };
             };
-            rows.push({ date: dStr, day: calcShift('Day'), night: calcShift('Night'), nightNotStarted: (dStr === endStr && this.meta.currentShift === 'Day') });
+            rows.push({
+              date: dStr,
+              day: calcShift('Day'),
+              night: calcShift('Night'),
+              dayNotApplicable: (dStr === startStr && startShift === 'Night'),
+              nightNotStarted: (dStr === endStr && this.meta.currentShift === 'Day')
+            });
           }
           return rows;
         },
@@ -1215,10 +1412,7 @@
         async submitLeaderAction() {
           this.loading = true;
           try {
-            const data = await (await fetch(API_URL, {
-              method: 'POST',
-              body: JSON.stringify({ action: 'UPDATE_LEADER_ACTION', role: this.auth.role, operator: this.activeOperator, ...this.leaderActionModal.data })
-            })).json();
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'UPDATE_LEADER_ACTION', role: this.auth.role, operator: this.activeOperator, ...this.leaderActionModal.data }) })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
             this.leaderActionModal.open = false; await this.refresh(); alert("Đã lưu Action từ Leader!");
           } finally { this.loading = false; }
@@ -1245,11 +1439,7 @@
         async deleteLoan(l) {
           if (!confirm(`XÓA phiếu mượn ${l.Equipment_Code} (${l.Borrower_Name})?`)) return;
           this.loading = true;
-          try {
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'DELETE_LOAN_RECORD', role: this.auth.role, loan_id: l.Loan_ID }) })).json();
-            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            await this.refresh();
-          } finally { this.loading = false; }
+          try { const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'DELETE_LOAN_RECORD', role: this.auth.role, loan_id: l.Loan_ID }) })).json(); if (!data.success) return alert("Lỗi: " + (data.error || data.message)); await this.refresh(); } finally { this.loading = false; }
         },
         openEditPmRecord(rec) {
           let parsed = []; try { parsed = rec.Checklist_Detail ? JSON.parse(rec.Checklist_Detail) : []; } catch (e) {}
@@ -1280,11 +1470,7 @@
         async deletePmRecord(rec) {
           if (!confirm(`XÓA bản ghi PM ${rec.PM_Type} của ${rec.Equipment_Code}?`)) return;
           this.loading = true;
-          try {
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'DELETE_PM_RECORD', role: this.auth.role, row_index: rec._row, equipment_code: rec.Equipment_Code }) })).json();
-            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            await this.refresh();
-          } finally { this.loading = false; }
+          try { const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'DELETE_PM_RECORD', role: this.auth.role, row_index: rec._row, equipment_code: rec.Equipment_Code }) })).json(); if (!data.success) return alert("Lỗi: " + (data.error || data.message)); await this.refresh(); } finally { this.loading = false; }
         },
         get stats() {
           const total = this.equipments.length, ok = this.equipments.filter(e => e.Status === 'Pass').length, fail = total - ok;
@@ -1328,7 +1514,7 @@
         openPm(eq, type) {
           let items = this.templates.filter(r => String(r.Equipment_Code || '').trim().toLowerCase() === String(eq.Equipment_Code || '').trim().toLowerCase() && String(r.PM_Type || '').trim().toLowerCase() === String(type || '').trim().toLowerCase());
           if (items.length === 0) items = [{ Task_No: "1", Check_Item: "Ngoại quan thiết bị", Standard: "Sạch sẽ, không bể mẻ, tem hiệu chuẩn nguyên vẹn" }, { Task_No: "2", Check_Item: "Nút bấm & Chức năng", Standard: "Hoạt động bình thường theo hướng dẫn công việc" }, { Task_No: "3", Check_Item: "Phụ kiện đi kèm", Standard: "Đầy đủ phụ kiện theo danh mục quy định" }];
-          this.modal = { open: true, eq, type, items: items.map((c, i) => ({ ...c, Task_No: c.Task_No || String(i + 1), result: 'Pass' })), fail_reason: '', corrective_action: '', performed_by: this.activeOperator, pm_mode: 'On-time', pm_date: this.meta.shiftDate || this.meta.today, pm_shift: this.meta.currentShift, late_reason: '' };
+          this.modal = { open: true, eq, type, items: items.map((c, i) => ({ ...c, Task_No: c.Task_No || String(i + 1), result: 'Pass' })), fail_reason: '', corrective_action: '', performed_by: this.activeOperator, pm_mode: 'On-time', pm_date: this.meta.shiftDate || this.meta.today, pm_shift: this.meta.currentShift, late_reason: '', is_on_loan_skip: false };
         },
         openPmDetail(record) { if (!record) return; let parsed = []; try { parsed = record.Checklist_Detail ? JSON.parse(record.Checklist_Detail) : []; } catch (e) {} this.pmDetailModal = { open: true, record, checklist: parsed }; },
         toBase64(file) {
@@ -1349,24 +1535,60 @@
           });
         },
         async submitPm() {
-          const file = document.getElementById('pmPhoto').files[0]; if (!file) return alert("Bắt buộc đính kèm hình ảnh!");
+          const skipLoan = Boolean(this.modal.is_on_loan_skip);
+          if (skipLoan && !this.modal.eq?.is_loaned) return alert("Thiết bị hiện không có phiếu Đang mượn trên hệ thống!");
+          const fileEl = document.getElementById('pmPhoto');
+          const file = (fileEl && fileEl.files) ? fileEl.files[0] : null;
+          if (!skipLoan && !file) return alert("Bắt buộc đính kèm hình ảnh bằng chứng!");
           this.loading = true;
           try {
-            const base64 = await this.toBase64(file);
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code, equipment_name: this.modal.eq.Equipment_Name, pm_type: this.modal.type, final_result: this.hasFail ? 'Fail' : 'Pass', fail_reason: this.modal.fail_reason, corrective_action: this.modal.corrective_action, performed_by: this.modal.performed_by, checklist: this.modal.items, image_base64: base64, pm_mode: this.modal.pm_mode, pm_date: this.modal.pm_date, pm_shift: this.modal.pm_shift, late_reason: this.modal.late_reason }) })).json();
+            const base64 = (!skipLoan && file) ? await this.toBase64(file) : '';
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'SUBMIT_PM', equipment_code: this.modal.eq.Equipment_Code, equipment_name: this.modal.eq.Equipment_Name,
+                pm_type: this.modal.type, is_on_loan_skip: skipLoan,
+                final_result: skipLoan ? 'On Loan' : (this.hasFail ? 'Fail' : 'Pass'),
+                fail_reason: skipLoan ? '' : this.modal.fail_reason, corrective_action: skipLoan ? '' : this.modal.corrective_action,
+                performed_by: this.modal.performed_by, checklist: skipLoan ? [] : this.modal.items, image_base64: base64,
+                pm_mode: this.modal.pm_mode, pm_date: this.modal.pm_date, pm_shift: this.modal.pm_shift, late_reason: this.modal.late_reason
+              })
+            })).json();
             if (!data.success) return alert("Lỗi lưu PM: " + (data.error || data.message));
-            this.modal.open = false; await this.refresh(); alert("Đã lưu kết quả PM!");
+            if (fileEl) fileEl.value = '';
+            this.modal.open = false; await this.refresh(); alert(skipLoan ? "Đã xác nhận bỏ qua PM (Thiết bị đang cho mượn)!" : "Đã lưu kết quả PM!");
           } finally { this.loading = false; }
         },
         async submitBorrow() {
-          if (!this.pad || this.pad.isEmpty()) return alert("Vui lòng ký tên!");
-          const photoFile = document.getElementById('loanPhotoInput').files[0]; if (!photoFile) return alert("Vui lòng chụp ảnh!");
+          let sigDataUrl = '';
+          let confirmNote = '';
+          if (this.loanForm.confirm_mode === 'sign') {
+            if (!this.signHasInk || !this.signCanvas) return alert("Vui lòng ký tên vào khung trắng (hoặc chuyển sang tab Xác nhận Mã NV)!");
+            sigDataUrl = this.signCanvas.toDataURL('image/png');
+            confirmNote = 'Ký tay trên màn hình';
+          } else {
+            if (!String(this.loanForm.borrower_emp_id || '').trim()) return alert("Vui lòng nhập Mã nhân viên người mượn!");
+            if (!this.loanForm.borrower_agreed) return alert("Vui lòng tích vào ô xác nhận đã nhận thiết bị!");
+            sigDataUrl = this.generateStampSignature(this.loanForm.borrower_name, this.loanForm.borrower_emp_id.trim(), this.loanForm.borrower_dept);
+            confirmNote = `Xác nhận điện tử - Mã NV: ${this.loanForm.borrower_emp_id.trim()}`;
+          }
+          const photoFile = document.getElementById('loanPhotoInput').files[0]; if (!photoFile) return alert("Vui lòng chụp ảnh lúc giao mượn!");
           this.loading = true;
           try {
             const eq = this.equipments.find(e => e.Equipment_Code === this.loanForm.equipment_code);
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'BORROW', ...this.loanForm, equipment_name: eq ? eq.Equipment_Name : '', signature_base64: this.pad.toDataURL(), loan_photo_base64: await this.toBase64(photoFile) }) })).json();
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'BORROW', ...this.loanForm, confirm_note: confirmNote,
+                equipment_name: eq ? eq.Equipment_Name : '', signature_base64: sigDataUrl,
+                loan_photo_base64: await this.toBase64(photoFile)
+              })
+            })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            this.pad.clear(); await this.refresh(); alert("Đã ghi nhận phiếu mượn!");
+            this.clearSignCanvas();
+            this.loanForm.equipment_code = ''; this.loanForm.borrower_emp_id = ''; this.loanForm.borrower_agreed = false;
+            document.getElementById('loanPhotoInput').value = '';
+            await this.refresh(); alert("Đã ghi nhận phiếu mượn!");
           } finally { this.loading = false; }
         },
         openReturnModal(l) { this.returnModal = { open: true, loan: l, returner_name: l.Borrower_Name, return_confirmer: this.activeOperator, return_status: 'Đã trả (OK)' }; },
