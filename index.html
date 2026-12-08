@@ -216,9 +216,10 @@
               <template x-for="f in failStats.pendingList" :key="f._row">
                 <div class="p-2 bg-red-50/70 border border-red-200 rounded-lg flex items-center justify-between gap-2 text-xs">
                   <div class="min-w-0">
-                    <div><strong class="text-red-600" x-text="f.Equipment_Code"></strong> (<span x-text="f.PM_Type"></span> • <span x-text="f.Check_Date"></span>)</div>
+                    <div><strong class="text-red-600" x-text="f.Equipment_Code"></strong> (<span x-text="f.PM_Type"></span> • <span x-text="f.Check_Date"></span> - <span x-text="f.Shift"></span>)</div>
                     <div class="truncate text-slate-700" x-text="'Lỗi: ' + (f.Fail_Reason || '-')"></div>
-                    <div x-show="f.Issue_Due_Date" class="text-[10px] text-amber-800 font-bold" x-text="'Due: ' + f.Issue_Due_Date"></div>
+                    <div class="text-[10px] font-bold" :class="!f.Leader_Action ? 'text-red-700' : 'text-purple-800'"
+                         x-text="!f.Leader_Action ? ('⚠️ Chưa nhập Action • Leader: ' + getRecordLeader(f)) : ('Leader: ' + getRecordLeader(f) + (f.Issue_Due_Date ? ' • Due: ' + f.Issue_Due_Date : ''))"></div>
                   </div>
                   <button x-show="isLeaderOrMaster" type="button" @click="openLeaderAction(f)" class="px-2.5 py-1 bg-purple-600 text-white rounded font-bold shrink-0">⚡ Action</button>
                 </div>
@@ -570,6 +571,21 @@
           <!-- Lọc theo Ngày PM -->
           <input type="date" x-model="historyFilter.date" title="Lọc theo ngày PM" class="border rounded-lg px-2.5 py-1.5 bg-white font-semibold" />
 
+          <!-- Lọc theo Ca PM (Ngày / Đêm) -->
+          <select x-model="historyFilter.shift" class="border rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+            <option value="all">Ca PM: Tất cả</option>
+            <option value="Day">☀️ Ca Ngày (Day)</option>
+            <option value="Night">🌙 Ca Đêm (Night)</option>
+          </select>
+
+          <!-- Lọc theo Leader phụ trách -->
+          <select x-model="historyFilter.leader" class="border rounded-lg px-2.5 py-1.5 font-semibold bg-white">
+            <option value="all">Leader: Tất cả</option>
+            <template x-for="ld in leaderFilterOptions" :key="ld">
+              <option :value="ld" x-text="ld"></option>
+            </template>
+          </select>
+
           <!-- Lọc theo Loại PM (Ngày / Tuần / Quý) -->
           <select x-model="historyFilter.pmType" class="border rounded-lg px-2.5 py-1.5 font-semibold bg-white">
             <option value="all">Loại PM: Tất cả</option>
@@ -588,6 +604,7 @@
             <thead class="sticky top-0 z-20">
               <tr class="bg-slate-800 text-white uppercase">
                 <th class="p-3">Ngày / Ca PM</th>
+                <th class="p-3">Leader Ca</th>
                 <th class="p-3">Mã Thiết Bị</th>
                 <th class="p-3">Loại PM</th>
                 <th class="p-3">Kết Quả</th>
@@ -603,6 +620,11 @@
               <template x-for="(h, i) in filteredHistory" :key="h._row || i">
                 <tr :class="h.Final_Result==='Fail' && (h.Issue_Status||'Pending')!=='Closed' ? 'bg-red-50/60' : (h.Final_Result==='On Loan' ? 'bg-amber-50/50' : 'hover:bg-slate-50')">
                   <td class="p-3 font-semibold whitespace-nowrap" x-text="formatDate(h.Check_Date) + ' (' + h.Shift + ')'"></td>
+                  <td class="p-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full font-bold text-[10px]"
+                          :class="String(h.Shift||'').trim()==='Night' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'"
+                          x-text="getRecordLeader(h)"></span>
+                  </td>
                   <td class="p-3 font-bold text-red-600 whitespace-nowrap" x-text="h.Equipment_Code"></td>
                   <td class="p-3" x-text="h.PM_Type"></td>
                   <td class="p-3 font-bold whitespace-nowrap">
@@ -624,7 +646,8 @@
                           <span class="px-2 py-0.5 rounded-full font-bold text-[10px]" :class="(h.Issue_Status || 'Pending') === 'Closed' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-600 text-white'" x-text="h.Issue_Status || 'Pending'"></span>
                           <span x-show="h.Issue_Due_Date" class="ml-1 text-[10px] font-bold text-amber-800" x-text="'Due: ' + formatDate(h.Issue_Due_Date)"></span>
                         </div>
-                        <div class="text-slate-700" x-text="h.Leader_Action || '(Chưa có Action từ Leader)'"></div>
+                        <div x-show="h.Leader_Action" class="text-slate-700" x-text="h.Leader_Action"></div>
+                        <div x-show="!h.Leader_Action" class="text-red-700 font-bold text-[11px]" x-text="'⚠️ Chưa có Action — Leader: ' + getRecordLeader(h)"></div>
                       </div>
                     </template>
                     <template x-if="h.Final_Result !== 'Fail'"><span class="text-slate-400">-</span></template>
@@ -1097,7 +1120,7 @@
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
         tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
-        historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all' },
+        historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' },
         meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
         pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '' },
         techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [],
@@ -1245,7 +1268,27 @@
 
         goFilter(type) { this.pmFilter = type; this.tab = 'dashboard'; },
         goHistoryFail() { this.historyFilter.result = 'Fail'; this.tab = 'history'; },
-        resetHistoryFilter() { this.historyFilter = { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all' }; },
+        resetHistoryFilter() { this.historyFilter = { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' }; },
+        getRecordLeader(h) {
+          if (!h) return '-';
+          const saved = String(h.Shift_Leader || '').trim();
+          if (saved) return saved;
+          const sh = String(h.Shift || '').trim();
+          if (sh === 'Night') return this.pmSettings.night_leader || '(Chưa cài Leader Đêm)';
+          if (sh === 'Day') return this.pmSettings.day_leader || '(Chưa cài Leader Ngày)';
+          return '-';
+        },
+        get leaderFilterOptions() {
+          const set = new Set();
+          if (this.pmSettings.day_leader) set.add(this.pmSettings.day_leader);
+          if (this.pmSettings.night_leader) set.add(this.pmSettings.night_leader);
+          if (this.pmSettings.quarterly_leader) set.add(this.pmSettings.quarterly_leader);
+          this.history.forEach(h => {
+            const ld = this.getRecordLeader(h);
+            if (ld && ld !== '-' && !ld.startsWith('(')) set.add(ld);
+          });
+          return Array.from(set);
+        },
         setPmMode(mode) {
           this.modal.pm_mode = mode;
           if (mode === 'On-time') { this.modal.pm_date = this.meta.shiftDate || this.meta.today; this.modal.pm_shift = this.meta.currentShift; this.modal.late_reason = ''; }
@@ -1315,6 +1358,8 @@
           const kw = String(this.historyFilter.search || '').trim().toLowerCase();
           return this.history.filter(h => {
             if (this.historyFilter.result !== 'all' && String(h.Final_Result || '').trim() !== this.historyFilter.result) return false;
+            if (this.historyFilter.shift !== 'all' && String(h.Shift || '').trim() !== this.historyFilter.shift) return false;
+            if (this.historyFilter.leader !== 'all' && this.getRecordLeader(h) !== this.historyFilter.leader) return false;
             if (this.historyFilter.pmType !== 'all' && String(h.PM_Type || '').trim() !== this.historyFilter.pmType) return false;
             if (this.historyFilter.date && this.formatDate(h.Check_Date) !== this.historyFilter.date) return false;
             if (this.historyFilter.issueStatus !== 'all') {
@@ -1325,7 +1370,7 @@
               if (this.historyFilter.issueStatus === 'NoAction' && String(h.Leader_Action || '').trim() !== '') return false;
             }
             if (kw) {
-              const hay = `${h.Equipment_Code || ''} ${h.Fail_Reason || ''} ${h.Corrective_Action || ''} ${h.Leader_Action || ''} ${h.Performed_By || ''} ${h.Late_Reason || ''}`.toLowerCase();
+              const hay = `${h.Equipment_Code || ''} ${h.Fail_Reason || ''} ${h.Corrective_Action || ''} ${h.Leader_Action || ''} ${h.Performed_By || ''} ${h.Late_Reason || ''} ${this.getRecordLeader(h)}`.toLowerCase();
               if (!hay.includes(kw)) return false;
             }
             return true;
