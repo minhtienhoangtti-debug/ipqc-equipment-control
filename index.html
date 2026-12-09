@@ -134,12 +134,13 @@
             </div>
           </div>
 
-          <div @click="goHistoryFail()" class="bg-white p-4 rounded-xl shadow border-l-4 border-red-600 cursor-pointer hover:bg-red-50/40">
+          <div @click="goHistoryNoAction()" class="bg-white p-4 rounded-xl shadow border-l-4 border-red-600 cursor-pointer hover:bg-red-50/40">
             <div class="text-xs font-bold text-slate-500 uppercase">Lỗi PM (Pending / Closed)</div>
             <div class="text-2xl font-extrabold text-red-600 mt-1" x-text="failStats.totalFail"></div>
-            <div class="text-xs mt-1 flex gap-2">
+            <div class="text-xs mt-1 flex flex-wrap gap-2">
               <span class="text-red-600 font-bold">Pending: <span x-text="failStats.totalPending"></span></span>
               <span class="text-emerald-700 font-bold">Closed: <span x-text="failStats.totalClosed"></span></span>
+              <span x-show="failStats.noActionCount > 0" class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] animate-pulse">Chưa Action: <span x-text="failStats.noActionCount"></span></span>
             </div>
           </div>
         </div>
@@ -203,8 +204,12 @@
                   <div x-show="bar.pending > 0" class="bg-red-500 h-full flex items-center justify-center text-[10px] font-bold text-white" :style="'width:' + bar.pendingPct + '%'" x-text="bar.pending"></div>
                   <div x-show="bar.closed > 0" class="bg-emerald-500 h-full flex items-center justify-center text-[10px] font-bold text-white" :style="'width:' + bar.closedPct + '%'" x-text="bar.closed"></div>
                 </div>
-                <div class="flex justify-between text-[11px]">
+                <div class="flex flex-wrap justify-between items-center gap-1 text-[11px]">
                   <span class="text-red-600 font-bold">Pending: <span x-text="bar.pending"></span></span>
+                  <button type="button" x-show="bar.noAction > 0" @click="goHistoryNoActionByType(bar.type)"
+                          class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] hover:bg-red-700">
+                    Chưa Action: <span x-text="bar.noAction"></span> →
+                  </button>
                   <span class="text-emerald-700 font-bold">Closed: <span x-text="bar.closed"></span></span>
                 </div>
               </div>
@@ -1268,6 +1273,8 @@
 
         goFilter(type) { this.pmFilter = type; this.tab = 'dashboard'; },
         goHistoryFail() { this.historyFilter.result = 'Fail'; this.tab = 'history'; },
+        goHistoryNoAction() { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = 'all'; this.historyFilter.issueStatus = this.failStats.noActionCount > 0 ? 'NoAction' : 'all'; this.tab = 'history'; },
+        goHistoryNoActionByType(type) { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = type; this.historyFilter.issueStatus = 'NoAction'; this.tab = 'history'; },
         resetHistoryFilter() { this.historyFilter = { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' }; },
         getRecordLeader(h) {
           if (!h) return '-';
@@ -1384,12 +1391,15 @@
           const bars = types.map(t => {
             const list = fails.filter(f => String(f.PM_Type || '').trim() === t);
             const closed = list.filter(f => String(f.Issue_Status || '').trim() === 'Closed').length;
-            const pending = list.length - closed;
+            const pendingListType = list.filter(f => String(f.Issue_Status || 'Pending').trim() !== 'Closed');
+            const pending = pendingListType.length;
+            const noAction = pendingListType.filter(f => String(f.Leader_Action || '').trim() === '').length;
             const total = list.length;
-            return { type: t, total, pending, closed, pendingPct: total ? Math.round((pending / total) * 100) : 0, closedPct: total ? Math.round((closed / total) * 100) : 0 };
+            return { type: t, total, pending, closed, noAction, pendingPct: total ? Math.round((pending / total) * 100) : 0, closedPct: total ? Math.round((closed / total) * 100) : 0 };
           });
           const pendingList = fails.filter(f => String(f.Issue_Status || 'Pending').trim() !== 'Closed');
-          return { totalFail: fails.length, totalPending: pendingList.length, totalClosed: fails.length - pendingList.length, bars, pendingList };
+          const noActionCount = pendingList.filter(f => String(f.Leader_Action || '').trim() === '').length;
+          return { totalFail: fails.length, totalPending: pendingList.length, totalClosed: fails.length - pendingList.length, noActionCount, bars, pendingList };
         },
 
         // CHI TIẾT TỪNG NGÀY (BẮT ĐẦU TỪ CA ĐÊM 2026-12-07)
