@@ -150,13 +150,15 @@
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
               <span class="text-xs font-bold text-blue-900 uppercase">1. PM Daily (Ca <span x-text="meta.currentShift"></span>)</span>
-              <span class="text-sm font-extrabold text-blue-700" x-text="stats.dailyPct + '%'"></span>
+              <span x-show="!meta.isCurrentShiftOff" class="text-sm font-extrabold text-blue-700" x-text="stats.dailyPct + '%'"></span>
+              <span x-show="meta.isCurrentShiftOff" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">🏖️ CA OFF</span>
             </div>
-            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-blue-600 h-3 rounded-full" :style="'width:' + stats.dailyPct + '%'"></div></div>
-            <div class="flex justify-between text-xs text-slate-600">
+            <div x-show="!meta.isCurrentShiftOff" class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-blue-600 h-3 rounded-full" :style="'width:' + stats.dailyPct + '%'"></div></div>
+            <div x-show="!meta.isCurrentShiftOff" class="flex justify-between text-xs text-slate-600">
               <span>Đã PM: <strong class="text-emerald-700" x-text="stats.dailyDone"></strong> / <span x-text="stats.dailyTotal"></span></span>
               <button type="button" @click="goFilter('Daily')" class="text-red-600 font-bold underline">Chưa PM (<span x-text="stats.dailyPending"></span>)</button>
             </div>
+            <div x-show="meta.isCurrentShiftOff" class="text-xs text-slate-500 italic pt-1">Master đã cài đặt ca này nghỉ (OFF) — không yêu cầu PM Daily & không gửi Alert.</div>
           </div>
 
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
@@ -258,27 +260,45 @@
                     <template x-if="row.dayNotApplicable">
                       <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 italic text-[11px]">Chưa áp dụng (Bắt đầu từ Ca Đêm 07/12)</span>
                     </template>
-                    <template x-if="!row.dayNotApplicable">
+                    <template x-if="!row.dayNotApplicable && row.dayOff">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px]">🏖️ Ca Ngày OFF <span x-show="row.dayOffNote" class="font-normal" x-text="'(' + row.dayOffNote + ')'"></span></span>
+                        <button x-show="auth.role==='master'" type="button" @click="toggleQuickOff(row.date, 'Day')" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 border rounded text-[10px] font-bold text-slate-700">Bỏ OFF</button>
+                      </div>
+                    </template>
+                    <template x-if="!row.dayNotApplicable && !row.dayOff">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <span class="px-2 py-0.5 rounded-full font-bold text-[11px]" :class="row.day.missingCount === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'" x-text="row.day.missingCount === 0 ? '✓ Đủ Daily (' + row.day.doneDaily + '/' + row.day.totalDaily + ')' : '● Thiếu ' + row.day.missingCount + '/' + row.day.totalDaily + ' Daily'"></span>
                           <span x-show="row.day.weeklyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]" x-text="'Weekly: ' + row.day.weeklyCount"></span>
                           <span x-show="row.day.quarterlyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]" x-text="'Quarterly: ' + row.day.quarterlyCount"></span>
                         </div>
-                        <button type="button" @click="openShiftDetail(row.date, 'Day')" class="px-2.5 py-1 rounded text-[11px] font-bold" :class="row.day.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'" x-text="row.day.missingCount > 0 ? 'Xem & Bù (' + row.day.missingCount + ')' : 'Xem / Sửa'"></button>
+                        <div class="flex items-center gap-1">
+                          <button type="button" @click="openShiftDetail(row.date, 'Day')" class="px-2.5 py-1 rounded text-[11px] font-bold" :class="row.day.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'" x-text="row.day.missingCount > 0 ? 'Xem & Bù (' + row.day.missingCount + ')' : 'Xem / Sửa'"></button>
+                          <button x-show="auth.role==='master'" type="button" @click="toggleQuickOff(row.date, 'Day')" title="Đánh dấu Ca Ngày này nghỉ (OFF)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 border rounded text-[10px] font-bold text-slate-600">OFF</button>
+                        </div>
                       </div>
                     </template>
                   </td>
                   <td class="p-2.5 border">
                     <template x-if="row.nightNotStarted"><span class="text-slate-400 italic">Chưa đến ca Đêm</span></template>
-                    <template x-if="!row.nightNotStarted">
+                    <template x-if="!row.nightNotStarted && row.nightOff">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px]">🏖️ Ca Đêm OFF <span x-show="row.nightOffNote" class="font-normal" x-text="'(' + row.nightOffNote + ')'"></span></span>
+                        <button x-show="auth.role==='master'" type="button" @click="toggleQuickOff(row.date, 'Night')" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 border rounded text-[10px] font-bold text-slate-700">Bỏ OFF</button>
+                      </div>
+                    </template>
+                    <template x-if="!row.nightNotStarted && !row.nightOff">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <span class="px-2 py-0.5 rounded-full font-bold text-[11px]" :class="row.night.missingCount === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'" x-text="row.night.missingCount === 0 ? '✓ Đủ Daily (' + row.night.doneDaily + '/' + row.night.totalDaily + ')' : '● Thiếu ' + row.night.missingCount + '/' + row.night.totalDaily + ' Daily'"></span>
                           <span x-show="row.night.weeklyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]" x-text="'Weekly: ' + row.night.weeklyCount"></span>
                           <span x-show="row.night.quarterlyCount > 0" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]" x-text="'Quarterly: ' + row.night.quarterlyCount"></span>
                         </div>
-                        <button type="button" @click="openShiftDetail(row.date, 'Night')" class="px-2.5 py-1 rounded text-[11px] font-bold" :class="row.night.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'" x-text="row.night.missingCount > 0 ? 'Xem & Bù (' + row.night.missingCount + ')' : 'Xem / Sửa'"></button>
+                        <div class="flex items-center gap-1">
+                          <button type="button" @click="openShiftDetail(row.date, 'Night')" class="px-2.5 py-1 rounded text-[11px] font-bold" :class="row.night.missingCount > 0 ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'" x-text="row.night.missingCount > 0 ? 'Xem & Bù (' + row.night.missingCount + ')' : 'Xem / Sửa'"></button>
+                          <button x-show="auth.role==='master'" type="button" @click="toggleQuickOff(row.date, 'Night')" title="Đánh dấu Ca Đêm này nghỉ (OFF)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 border rounded text-[10px] font-bold text-slate-600">OFF</button>
+                        </div>
                       </div>
                     </template>
                   </td>
@@ -779,25 +799,105 @@
         </table>
       </section>
 
-      <!-- TAB 6: CÀI ĐẶT LEADER PM -->
-      <section x-show="tab==='settings' && auth.role==='master'" class="bg-white p-5 rounded-xl shadow max-w-2xl mx-auto space-y-4">
-        <h2 class="font-bold text-lg text-blue-900">⚙️ Cài Đặt Leader PM & Lịch Email Cảnh Báo</h2>
-        <form @submit.prevent="savePmSettings" class="space-y-3 text-sm">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="p-3 bg-amber-50 border rounded-xl"><label class="block text-xs font-bold mb-1">☀️ Leader Ca Ngày</label><select x-model="pmSettings.day_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
-            <div class="p-3 bg-indigo-50 border rounded-xl"><label class="block text-xs font-bold mb-1">🌙 Leader Ca Đêm</label><select x-model="pmSettings.night_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
+      <!-- TAB 6: CÀI ĐẶT LEADER PM & CA OFF (CHỈ MASTER) -->
+      <section x-show="tab==='settings' && auth.role==='master'" class="max-w-3xl mx-auto space-y-4">
+        <div class="bg-white p-5 rounded-xl shadow space-y-4">
+          <h2 class="font-bold text-lg text-blue-900">⚙️ Cài Đặt Leader PM & Lịch Email Cảnh Báo</h2>
+          <form @submit.prevent="savePmSettings" class="space-y-3 text-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-3 bg-amber-50 border rounded-xl">
+                <label class="block text-xs font-bold mb-1">☀️ Leader Ca Ngày</label>
+                <select x-model="pmSettings.day_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
+              </div>
+              <div class="p-3 bg-indigo-50 border rounded-xl">
+                <label class="block text-xs font-bold mb-1">🌙 Leader Ca Đêm</label>
+                <select x-model="pmSettings.night_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
+              </div>
+            </div>
+
+            <!-- TÁCH RIÊNG PM TUẦN HIỆN TẠI & TUẦN KẾ TIẾP (SETUP VÀO THỨ 6) -->
+            <div class="p-3.5 bg-blue-50 border border-blue-200 rounded-xl space-y-2.5">
+              <div class="text-xs font-bold text-blue-900">📅 Cài Đặt PM Tuần (07:00 Chủ Nhật → 07:00 Chủ Nhật kế tiếp)</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Ca phụ trách PM Tuần HIỆN TẠI <span class="text-blue-700" x-text="'(' + meta.weekRange + ')'"></span></label>
+                  <select x-model="pmSettings.weekly_assigned_shift" class="w-full border rounded p-2 bg-white font-semibold">
+                    <option value="Day">☀️ Ca Ngày (Day)</option>
+                    <option value="Night">🌙 Ca Đêm (Night)</option>
+                  </select>
+                  <p class="text-[10px] text-slate-500 mt-1">Mail báo cáo sáng CN (07:10) sẽ gửi đúng cho Leader của ca này.</p>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-emerald-800 mb-1">2. Ca phụ trách PM Tuần KẾ TIẾP (Setup vào thứ 6)</label>
+                  <select x-model="pmSettings.next_weekly_assigned_shift" class="w-full border-2 border-emerald-400 rounded p-2 bg-white font-semibold">
+                    <option value="">-- Giữ nguyên như tuần hiện tại --</option>
+                    <option value="Day">☀️ Ca Ngày (Day)</option>
+                    <option value="Night">🌙 Ca Đêm (Night)</option>
+                  </select>
+                  <p class="text-[10px] text-emerald-700 mt-1">Sáng CN (07:10) gửi mail lịch tuần mới cho Leader này và tự động chuyển thành Tuần hiện tại.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 bg-purple-50 border border-purple-200 rounded-xl space-y-2.5">
+              <label class="block text-xs font-bold text-purple-900">🗓️ Cài Đặt PM Quý (Hoàn thành toàn bộ trong 1 tuần — gửi mail nhắc trước 1 tuần)</label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div><label class="block text-[11px] font-semibold mb-0.5">Leader PM Quý</label><select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
+                <div><label class="block text-[11px] font-semibold mb-0.5">Ca phụ trách</label><select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select></div>
+                <div><label class="block text-[11px] font-semibold mb-0.5">Chủ Nhật bắt đầu PM Quý</label><input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white" /></div>
+              </div>
+            </div>
+            <button type="submit" :disabled="loading" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">💾 Lưu Cài Đặt Leader & Lịch PM</button>
+          </form>
+        </div>
+
+        <!-- QUẢN LÝ CA NGHỈ / OFF (KHÔNG CẦN PM DAILY & KHÔNG GỬI ALERT) -->
+        <div class="bg-white p-5 rounded-xl shadow space-y-3 border-t-4 border-slate-700">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">🏖️ Cài Đặt Ca Nghỉ / OFF (Không Chạy Máy)</h3>
+            <p class="text-xs text-slate-500">Chỉ Master được phép cài đặt. Các ca được đánh dấu OFF sẽ không yêu cầu PM Daily, không báo thiếu trên Dashboard và không gửi email Alert.</p>
           </div>
-          <div class="p-3 bg-blue-50 border rounded-xl"><label class="block text-xs font-bold mb-1">📅 Ca phụ trách PM Tuần (07:00 CN → 07:00 CN kế tiếp)</label><select x-model="pmSettings.weekly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày (Day)</option><option value="Night">Ca Đêm (Night)</option></select></div>
-          <div class="p-3 bg-purple-50 border rounded-xl space-y-2.5">
-            <label class="block text-xs font-bold text-purple-900">🗓️ Cài Đặt PM Quý (Thời gian thực hiện 1 tuần)</label>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-              <div><label class="block text-[11px] font-semibold mb-0.5">Leader PM Quý</label><select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
-              <div><label class="block text-[11px] font-semibold mb-0.5">Ca phụ trách</label><select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select></div>
-              <div><label class="block text-[11px] font-semibold mb-0.5">Chủ Nhật bắt đầu PM Quý</label><input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white" /></div>
+          <div class="p-3 bg-slate-50 border rounded-xl grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end text-xs">
+            <div class="md:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">Chọn Ngày *</label>
+              <input type="date" x-model="offForm.date" class="w-full border rounded p-2 bg-white font-semibold" />
+            </div>
+            <div class="md:col-span-4 flex items-center gap-3 pb-1.5">
+              <label class="flex items-center gap-1.5 cursor-pointer font-bold text-amber-800">
+                <input type="checkbox" x-model="offForm.dayOff" class="w-4 h-4 accent-amber-600" />
+                <span>☀️ Ca Ngày OFF</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer font-bold text-indigo-800">
+                <input type="checkbox" x-model="offForm.nightOff" class="w-4 h-4 accent-indigo-600" />
+                <span>🌙 Ca Đêm OFF</span>
+              </label>
+            </div>
+            <div class="md:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">Ghi chú (tùy chọn)</label>
+              <input type="text" x-model="offForm.note" placeholder="VD: Chủ Nhật nghỉ..." class="w-full border rounded p-2 bg-white" />
+            </div>
+            <div class="md:col-span-2">
+              <button type="button" @click="addOffShift()" :disabled="loading" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg">+ Lưu OFF</button>
             </div>
           </div>
-          <button type="submit" :disabled="loading" class="w-full py-2.5 bg-emerald-600 text-white font-bold rounded-lg">💾 Lưu Cài Đặt</button>
-        </form>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">Danh sách các Ca đã cài đặt OFF (<span x-text="(pmSettings.off_shifts_list || []).length"></span>):</div>
+            <div x-show="(pmSettings.off_shifts_list || []).length === 0" class="text-xs text-slate-400 italic">Chưa có ca nào được đánh dấu OFF.</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" x-show="(pmSettings.off_shifts_list || []).length > 0">
+              <template x-for="(item, idx) in (pmSettings.off_shifts_list || [])" :key="item.date + '-' + item.shift + '-' + idx">
+                <div class="p-2.5 bg-slate-50 border rounded-lg flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <strong class="text-slate-900" x-text="item.date"></strong> —
+                    <span class="px-1.5 py-0.5 rounded font-bold text-[10px]" :class="item.shift==='Night' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'" x-text="item.shift==='Night' ? '🌙 Ca Đêm OFF' : '☀️ Ca Ngày OFF'"></span>
+                    <div x-show="item.note" class="text-[11px] text-slate-500 mt-0.5" x-text="item.note"></div>
+                  </div>
+                  <button type="button" @click="removeOffShift(idx)" :disabled="loading" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded font-bold text-[11px]">Xóa</button>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -1157,8 +1257,9 @@
         tab: 'overview', search: '', pmFilter: 'all', loading: false,
         newPmTab: 'Daily', editPmTab: 'Daily',
         historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' },
-        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', weekRange: '', allQuarterlyDone: false },
-        pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '' },
+        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', isCurrentShiftOff: false, weekRange: '', allQuarterlyDone: false },
+        pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', next_weekly_assigned_shift: '', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '', off_shifts_list: [] },
+        offForm: { date: '', dayOff: false, nightOff: false, note: '' },
         techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [],
         signCanvas: null, signCtx: null, signDrawing: false, signHasInk: false, signBound: false,
         compressingPhoto: false,
@@ -1183,7 +1284,7 @@
         applyDashboardData(data) {
           if (!data) return;
           this.meta = data.meta || this.meta;
-          if (data.pmSettings) this.pmSettings = data.pmSettings;
+          if (data.pmSettings) this.pmSettings = { ...this.pmSettings, ...data.pmSettings, off_shifts_list: Array.isArray(data.pmSettings.off_shifts_list) ? data.pmSettings.off_shifts_list : [] };
           if (data.techs && data.techs.length) this.techs = data.techs;
           this.equipments = data.equipments || [];
           this.templates = data.templates || [];
@@ -1359,6 +1460,53 @@
             await this.refresh(); alert("Đã lưu cài đặt Leader & Lịch PM!");
           } finally { this.loading = false; }
         },
+        getOffEntry(dateStr, shift) {
+          return (this.pmSettings.off_shifts_list || []).find(o => o.date === dateStr && (o.shift === shift || o.shift === 'Both')) || null;
+        },
+        async saveOffShiftsList(newList) {
+          this.loading = true;
+          try {
+            const sorted = [...newList].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SAVE_OFF_SHIFTS', role: this.auth.role, off_shifts_list: sorted }) })).json();
+            if (!data.success) return alert("Lỗi lưu Ca OFF: " + (data.error || data.message));
+            this.pmSettings.off_shifts_list = sorted;
+            await this.refresh();
+          } finally { this.loading = false; }
+        },
+        async addOffShift() {
+          if (!this.offForm.date) return alert("Vui lòng chọn ngày!");
+          if (!this.offForm.dayOff && !this.offForm.nightOff) return alert("Vui lòng tích chọn ít nhất 1 ca (Ca Ngày OFF hoặc Ca Đêm OFF)!");
+          let list = [...(this.pmSettings.off_shifts_list || [])];
+          const addOne = (sh) => {
+            list = list.filter(x => !(x.date === this.offForm.date && x.shift === sh));
+            list.push({ date: this.offForm.date, shift: sh, note: String(this.offForm.note || '').trim() });
+          };
+          if (this.offForm.dayOff) addOne('Day');
+          if (this.offForm.nightOff) addOne('Night');
+          await this.saveOffShiftsList(list);
+          this.offForm.dayOff = false; this.offForm.nightOff = false; this.offForm.note = '';
+          alert("Đã lưu lịch Ca OFF!");
+        },
+        async removeOffShift(idx) {
+          const list = [...(this.pmSettings.off_shifts_list || [])];
+          list.splice(idx, 1);
+          await this.saveOffShiftsList(list);
+        },
+        async toggleQuickOff(dateStr, shift) {
+          if (this.auth.role !== 'master') return;
+          const existing = this.getOffEntry(dateStr, shift);
+          let list = [...(this.pmSettings.off_shifts_list || [])];
+          if (existing) {
+            if (!confirm(`Bỏ trạng thái OFF cho Ca ${shift === 'Day' ? 'Ngày' : 'Đêm'} ngày ${dateStr}?`)) return;
+            list = list.filter(x => !(x.date === dateStr && x.shift === shift));
+          } else {
+            const note = prompt(`Xác nhận đánh dấu OFF cho Ca ${shift === 'Day' ? 'Ngày' : 'Đêm'} ngày ${dateStr}?
+(Nhập ghi chú nếu có, VD: Chủ Nhật nghỉ):`, "Chủ Nhật nghỉ");
+            if (note === null) return;
+            list.push({ date: dateStr, shift: shift, note: String(note || '').trim() });
+          }
+          await this.saveOffShiftsList(list);
+        },
         onCalibByChange(obj) { if (obj.calib_by === 'None') { obj.calib_date = ''; obj.calib_due_date = ''; } else { if (!obj.calib_freq) obj.calib_freq = 'Yearly'; this.autoCalcDue(obj); } },
         autoCalcDue(obj) {
           if (obj.calib_by === 'None' || !obj.calib_date) { obj.calib_due_date = ''; return; }
@@ -1471,10 +1619,16 @@
                 quarterlyCount: recs.filter(r => String(r.PM_Type || '').trim() === 'Quarterly').length
               };
             };
+            const dOff = this.getOffEntry(dStr, 'Day');
+            const nOff = this.getOffEntry(dStr, 'Night');
             rows.push({
               date: dStr,
               day: calcShift('Day'),
               night: calcShift('Night'),
+              dayOff: Boolean(dOff),
+              dayOffNote: dOff ? (dOff.note || '') : '',
+              nightOff: Boolean(nOff),
+              nightOffNote: nOff ? (nOff.note || '') : '',
               dayNotApplicable: (dStr === startStr && startShift === 'Night'),
               nightNotStarted: (dStr === endStr && this.meta.currentShift === 'Day')
             });
