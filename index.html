@@ -268,7 +268,7 @@
                 <button type="button" @click="setTechRange(0)" :class="techChartRange===0 ? 'bg-indigo-700 text-white' : 'text-slate-600 hover:bg-white'" class="px-2 py-1 rounded">Tất cả</button>
               </div>
             </div>
-            <div class="relative w-full h-72">
+            <div class="relative w-full" :style="'height:' + Math.max(280, techStats.length * 30) + 'px'">
               <canvas id="chartTechPm"></canvas>
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1 border-t text-[11px]" x-show="techStats.length > 0">
@@ -1700,31 +1700,75 @@
             });
           }
 
-          // 4. Biểu đồ Technician PM (Năng lực tham gia của nhân viên)
+          // 4. Biểu đồ Technician PM (Hiển thị đủ tên, bỏ Leon Tiến, màu nổi bật không dùng đỏ, hiện số trên thanh)
           const cTech = document.getElementById('chartTechPm');
           const tList = this.techStats;
           if (cTech) {
             if (_pmCharts.tech) { _pmCharts.tech.destroy(); _pmCharts.tech = null; }
+            const maxTotal = tList.reduce((m, t) => Math.max(m, t.total), 0);
+            const techLabelsPlugin = {
+              id: 'techBarLabels',
+              afterDatasetsDraw(chart) {
+                const { ctx, data } = chart;
+                ctx.save();
+                ctx.textBaseline = 'middle';
+                // Vẽ số từng đoạn (Daily / Weekly / Quarterly) trong lòng thanh
+                data.datasets.forEach((ds, dsIdx) => {
+                  const meta = chart.getDatasetMeta(dsIdx);
+                  if (meta.hidden) return;
+                  meta.data.forEach((bar, i) => {
+                    const val = ds.data[i];
+                    if (!val || val <= 0) return;
+                    const w = Math.abs(bar.x - bar.base);
+                    if (w >= 20) {
+                      ctx.fillStyle = '#ffffff';
+                      ctx.font = 'bold 10px sans-serif';
+                      ctx.textAlign = 'center';
+                      ctx.fillText(String(val), (bar.x + bar.base) / 2, bar.y);
+                    }
+                  });
+                });
+                // Vẽ tổng số ở cuối mỗi thanh ngang
+                for (let i = 0; i < tList.length; i++) {
+                  let maxX = 0, barY = 0;
+                  data.datasets.forEach((ds, dsIdx) => {
+                    const meta = chart.getDatasetMeta(dsIdx);
+                    if (!meta.hidden && meta.data[i]) {
+                      if (meta.data[i].x > maxX) maxX = meta.data[i].x;
+                      barY = meta.data[i].y;
+                    }
+                  });
+                  if (maxX > 0) {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(String(tList[i].total), maxX + 6, barY);
+                  }
+                }
+                ctx.restore();
+              }
+            };
             _pmCharts.tech = new Chart(cTech.getContext('2d'), {
               type: 'bar',
               data: {
                 labels: tList.map(t => t.name),
                 datasets: [
-                  { label: 'Daily', data: tList.map(t => t.daily), backgroundColor: '#2563eb', borderRadius: 3 },
-                  { label: 'Weekly', data: tList.map(t => t.weekly), backgroundColor: '#6366f1', borderRadius: 3 },
-                  { label: 'Quarterly', data: tList.map(t => t.quarterly), backgroundColor: '#9333ea', borderRadius: 3 }
+                  { label: 'Daily', data: tList.map(t => t.daily), backgroundColor: '#0284c7', borderRadius: 3 },
+                  { label: 'Weekly', data: tList.map(t => t.weekly), backgroundColor: '#f59e0b', borderRadius: 3 },
+                  { label: 'Quarterly', data: tList.map(t => t.quarterly), backgroundColor: '#10b981', borderRadius: 3 }
                 ]
               },
               options: {
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: { padding: { right: 32 } },
                 scales: {
-                  x: { stacked: true, beginAtZero: true, ticks: { precision: 0, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
-                  y: { stacked: true, ticks: { font: { size: 11, weight: 'bold' } }, grid: { display: false } }
+                  x: { stacked: true, beginAtZero: true, suggestedMax: maxTotal + Math.ceil(maxTotal * 0.12), ticks: { precision: 0, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+                  y: { stacked: true, ticks: { autoSkip: false, font: { size: 11, weight: 'bold' } }, grid: { display: false } }
                 },
                 plugins: {
-                  legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+                  legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
                   tooltip: {
                     callbacks: {
                       afterBody: (items) => {
@@ -1740,16 +1784,38 @@
                     }
                   }
                 }
-              }
+              },
+              plugins: [techLabelsPlugin]
             });
           }
 
-          // 5. Biểu đồ Hiệu Quả Quản Lý Team của Leader (4 chỉ số KPI 0-100%)
+          // 5. Biểu đồ Hiệu Quả Quản Lý Team của Leader (Màu tương phản nổi bật + hiện số % trên đỉnh mỗi cột)
           const cLeader = document.getElementById('chartLeaderKpi');
           const lList = this.leaderStats;
           if (cLeader) {
             if (_pmCharts.leader) { _pmCharts.leader.destroy(); _pmCharts.leader = null; }
-            const colors = ['#2563eb', '#10b981', '#f59e0b', '#9333ea'];
+            const colors = ['#f97316', '#2563eb', '#10b981', '#9333ea'];
+            const leaderLabelsPlugin = {
+              id: 'leaderBarLabels',
+              afterDatasetsDraw(chart) {
+                const { ctx, data } = chart;
+                ctx.save();
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                data.datasets.forEach((ds, dsIdx) => {
+                  const meta = chart.getDatasetMeta(dsIdx);
+                  if (meta.hidden) return;
+                  meta.data.forEach((bar, i) => {
+                    const val = ds.data[i];
+                    if (val == null) return;
+                    ctx.fillStyle = ds.backgroundColor || '#0f172a';
+                    ctx.fillText(val + '%', bar.x, bar.y - 4);
+                  });
+                });
+                ctx.restore();
+              }
+            };
             _pmCharts.leader = new Chart(cLeader.getContext('2d'), {
               type: 'bar',
               data: {
@@ -1764,19 +1830,21 @@
               options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: { padding: { top: 20 } },
                 scales: {
                   y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 10 } }, grid: { color: '#f1f5f9' } },
                   x: { ticks: { font: { size: 10, weight: 'bold' } }, grid: { display: false } }
                 },
                 plugins: {
-                  legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+                  legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
                   tooltip: {
                     callbacks: {
                       label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}%`
                     }
                   }
                 }
-              }
+              },
+              plugins: [leaderLabelsPlugin]
             });
           }
         },
@@ -1966,6 +2034,8 @@
             if (cutoffStr && dStr < cutoffStr) return;
             const name = String(h.Performed_By || '').trim();
             if (!name) return;
+            const normName = name.toLowerCase();
+            if (normName === 'leon tiến' || normName === 'leon tien') return;
             if (!map[name]) map[name] = { name, daily: 0, weekly: 0, quarterly: 0, total: 0, onTime: 0, late: 0, failFound: 0 };
             const t = String(h.PM_Type || '').trim();
             if (t === 'Daily') map[name].daily++;
