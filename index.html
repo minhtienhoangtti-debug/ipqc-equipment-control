@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>IPQC Equipment & PM Control</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans" x-data="app()" x-init="init()">
@@ -186,52 +187,90 @@
           </div>
         </div>
 
-        <!-- BIỂU ĐỒ LỖI PM (DAILY / WEEKLY / QUARTERLY) & TRẠNG THÁI PENDING / CLOSED -->
-        <div class="bg-white p-4 rounded-xl shadow space-y-3">
-          <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
-            <h3 class="font-bold text-sm text-red-900">📊 Biểu Đồ Lỗi PM (Daily / Weekly / Quarterly) & Trạng Thái Xử Lý</h3>
-            <div class="flex items-center gap-3 text-xs font-bold">
-              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span> Pending (<span x-text="failStats.totalPending"></span>)</span>
-              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Closed (<span x-text="failStats.totalClosed"></span>)</span>
+        <!-- KHU VỰC BIỂU ĐỒ TRỰC QUAN: KẾT QUẢ PM HÀNG NGÀY & TIẾN ĐỘ ACTION / CLOSED -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- BIỂU ĐỒ 1: KẾT QUẢ & TIẾN ĐỘ PM DAILY HÀNG NGÀY (CỘT + ĐƯỜNG LINE) -->
+          <div class="xl:col-span-7 bg-white p-4 rounded-xl shadow space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+              <div>
+                <h3 class="font-bold text-sm text-blue-950">📈 Biểu Đồ Kết Quả & Tiến Độ PM Daily Hàng Ngày</h3>
+                <p class="text-[11px] text-slate-500">So sánh tỷ lệ hoàn thành (%) Ca Ngày vs Ca Đêm và đường tiến độ trung bình</p>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-bold">
+                <button type="button" @click="setChartRange(7)" :class="chartRange===7 ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-white'" class="px-2 py-1 rounded">7 ngày</button>
+                <button type="button" @click="setChartRange(14)" :class="chartRange===14 ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-white'" class="px-2 py-1 rounded">14 ngày</button>
+                <button type="button" @click="setChartRange(0)" :class="chartRange===0 ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-white'" class="px-2 py-1 rounded">Tất cả</button>
+              </div>
+            </div>
+            <div class="relative w-full h-64 md:h-72">
+              <canvas id="chartDailyPm"></canvas>
             </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <template x-for="bar in failStats.bars" :key="bar.type">
-              <div class="p-3 bg-slate-50 border rounded-xl space-y-2">
-                <div class="flex justify-between items-center">
-                  <span class="font-extrabold text-slate-800" x-text="'PM ' + bar.type"></span>
-                  <span class="font-bold text-slate-600" x-text="bar.total + ' lỗi'"></span>
-                </div>
-                <div class="w-full h-5 bg-slate-200 rounded-lg overflow-hidden flex">
-                  <div x-show="bar.pending > 0" class="bg-red-500 h-full flex items-center justify-center text-[10px] font-bold text-white" :style="'width:' + bar.pendingPct + '%'" x-text="bar.pending"></div>
-                  <div x-show="bar.closed > 0" class="bg-emerald-500 h-full flex items-center justify-center text-[10px] font-bold text-white" :style="'width:' + bar.closedPct + '%'" x-text="bar.closed"></div>
-                </div>
-                <div class="flex flex-wrap justify-between items-center gap-1 text-[11px]">
-                  <span class="text-red-600 font-bold">Pending: <span x-text="bar.pending"></span></span>
-                  <button type="button" x-show="bar.noAction > 0" @click="goHistoryNoActionByType(bar.type)"
-                          class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] hover:bg-red-700">
-                    Chưa Action: <span x-text="bar.noAction"></span> →
-                  </button>
-                  <span class="text-emerald-700 font-bold">Closed: <span x-text="bar.closed"></span></span>
+
+          <!-- BIỂU ĐỒ 2: TIẾN ĐỘ XỬ LÝ LỖI PM (CHƯA ACTION / ĐÃ ACTION PENDING / ĐÃ CLOSED) -->
+          <div class="xl:col-span-5 bg-white p-4 rounded-xl shadow space-y-3 flex flex-col justify-between">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+              <div>
+                <h3 class="font-bold text-sm text-red-900">🎯 Tiến Độ Xử Lý Lỗi PM (Action & Closed)</h3>
+                <p class="text-[11px] text-slate-500">
+                  Tổng lỗi: <strong x-text="failStats.totalFail"></strong> • Tiến độ đóng lỗi:
+                  <strong class="text-emerald-700" x-text="failStats.closedPct + '%'"></strong>
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-1 text-[10px] font-bold">
+                <button type="button" @click="goHistoryNoAction()" class="px-2 py-0.5 rounded bg-red-600 text-white hover:bg-red-700">Chưa Action: <span x-text="failStats.noActionCount"></span></button>
+                <button type="button" @click="goHistoryPendingWithAction()" class="px-2 py-0.5 rounded bg-amber-500 text-white hover:bg-amber-600">Đã Action (Pending): <span x-text="failStats.actionPendingCount"></span></button>
+                <button type="button" @click="goHistoryClosed()" class="px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700">Closed: <span x-text="failStats.totalClosed"></span></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div class="relative h-52 flex items-center justify-center">
+                <canvas id="chartActionDonut"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span class="text-lg font-extrabold text-slate-800" x-text="failStats.closedPct + '%'"></span>
+                  <span class="text-[10px] font-bold text-slate-500 uppercase">Closed</span>
                 </div>
               </div>
-            </template>
-          </div>
-          <div x-show="failStats.pendingList.length > 0" class="pt-2 border-t space-y-1.5">
-            <div class="text-xs font-bold text-red-700">⚠️ Các lỗi đang Pending cần xử lý:</div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-40 overflow-y-auto">
-              <template x-for="f in failStats.pendingList" :key="f._row">
-                <div class="p-2 bg-red-50/70 border border-red-200 rounded-lg flex items-center justify-between gap-2 text-xs">
-                  <div class="min-w-0">
-                    <div><strong class="text-red-600" x-text="f.Equipment_Code"></strong> (<span x-text="f.PM_Type"></span> • <span x-text="f.Check_Date"></span> - <span x-text="f.Shift"></span>)</div>
-                    <div class="truncate text-slate-700" x-text="'Lỗi: ' + (f.Fail_Reason || '-')"></div>
-                    <div class="text-[10px] font-bold" :class="!f.Leader_Action ? 'text-red-700' : 'text-purple-800'"
-                         x-text="!f.Leader_Action ? ('⚠️ Chưa nhập Action • Leader: ' + getRecordLeader(f)) : ('Leader: ' + getRecordLeader(f) + (f.Issue_Due_Date ? ' • Due: ' + f.Issue_Due_Date : ''))"></div>
+              <div class="relative h-52">
+                <canvas id="chartActionByType"></canvas>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-1 border-t text-center text-[11px]">
+              <template x-for="bar in failStats.bars" :key="bar.type">
+                <div class="p-1.5 bg-slate-50 rounded-lg border">
+                  <div class="font-extrabold text-slate-800" x-text="'PM ' + bar.type"></div>
+                  <div class="text-[10px] text-slate-600">
+                    <span class="text-red-600 font-bold" x-text="bar.noAction + ' chưa'"></span> /
+                    <span class="text-amber-600 font-bold" x-text="bar.actionPending + ' đang'"></span> /
+                    <span class="text-emerald-700 font-bold" x-text="bar.closed + ' xong'"></span>
                   </div>
-                  <button x-show="isLeaderOrMaster" type="button" @click="openLeaderAction(f)" class="px-2.5 py-1 bg-purple-600 text-white rounded font-bold shrink-0">⚡ Action</button>
+                  <button type="button" x-show="bar.noAction > 0" @click="goHistoryNoActionByType(bar.type)" class="mt-0.5 text-[10px] font-bold text-red-600 underline">Xem chưa Action →</button>
                 </div>
               </template>
             </div>
+          </div>
+        </div>
+
+        <!-- DANH SÁCH LỖI ĐANG PENDING CẦN LEADER XỬ LÝ -->
+        <div x-show="failStats.pendingList.length > 0" class="bg-white p-4 rounded-xl shadow space-y-2">
+          <div class="flex justify-between items-center border-b pb-1.5">
+            <h3 class="text-xs font-bold text-red-700">⚠️ Các lỗi đang Pending cần Leader xử lý (<span x-text="failStats.pendingList.length"></span>)</h3>
+            <button type="button" @click="goHistoryNoAction()" class="text-[11px] font-bold text-blue-700 underline">Mở toàn bộ ở Lịch Sử PM →</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+            <template x-for="f in failStats.pendingList" :key="f._row">
+              <div class="p-2 bg-red-50/70 border border-red-200 rounded-lg flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div><strong class="text-red-600" x-text="f.Equipment_Code"></strong> (<span x-text="f.PM_Type"></span> • <span x-text="f.Check_Date"></span> - <span x-text="f.Shift"></span>)</div>
+                  <div class="truncate text-slate-700" x-text="'Lỗi: ' + (f.Fail_Reason || '-')"></div>
+                  <div class="text-[10px] font-bold" :class="!f.Leader_Action ? 'text-red-700' : 'text-purple-800'"
+                       x-text="!f.Leader_Action ? ('⚠️ Chưa nhập Action • Leader: ' + getRecordLeader(f)) : ('Leader: ' + getRecordLeader(f) + (f.Issue_Due_Date ? ' • Due: ' + f.Issue_Due_Date : ''))"></div>
+                </div>
+                <button x-show="isLeaderOrMaster" type="button" @click="openLeaderAction(f)" class="px-2.5 py-1 bg-purple-600 text-white rounded font-bold shrink-0">⚡ Action</button>
+              </div>
+            </template>
           </div>
         </div>
 
@@ -503,9 +542,19 @@
               <option value="">-- Chọn IPQC giao (Techs) * --</option>
               <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
             </select>
-            <div class="p-2 border rounded bg-blue-50">
-              <label class="block text-xs font-bold text-blue-900 mb-1">📷 Ảnh lúc giao mượn *</label>
-              <input type="file" id="loanPhotoInput" accept="image/*" capture="environment" required class="text-xs w-full" />
+            <div class="p-2.5 border border-blue-200 rounded-lg bg-blue-50 space-y-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-blue-900">📷 Ảnh lúc giao mượn *</span>
+                <span x-show="loanForm.photo_base64" class="text-[10px] font-bold text-emerald-700">✓ Đã chụp</span>
+              </div>
+              <label class="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-blue-600 active:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer shadow-sm">
+                <span x-text="loanForm.photo_base64 ? '📸 Chụp Lại Camera' : '📸 Chụp Ảnh Trực Tiếp'"></span>
+                <input type="file" accept="image/*" capture="environment" @change="setLoanPhoto($event)" class="hidden" />
+              </label>
+              <div x-show="loanForm.photo_base64" class="relative w-16 h-16 rounded overflow-hidden border border-blue-300 bg-white">
+                <img :src="loanForm.photo_base64" @click="previewImg = loanForm.photo_base64" class="w-full h-full object-cover cursor-zoom-in" />
+                <button type="button" @click="loanForm.photo_base64=''" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+              </div>
             </div>
 
             <!-- CHỌN PHƯƠNG THỨC XÁC NHẬN NGƯỜI MƯỢN (KÝ TAY HOẶC MÃ NV) -->
@@ -1022,7 +1071,20 @@
         <div class="md:col-span-2"><label class="font-semibold block mb-0.5">Action từ Leader</label><input type="text" x-model="editPmModal.data.leader_action" class="w-full border rounded p-1.5" /></div>
         <div><label class="font-semibold block mb-0.5">Trạng thái lỗi</label><select x-model="editPmModal.data.issue_status" class="w-full border rounded p-1.5"><option value="">-</option><option value="Pending">Pending</option><option value="Closed">Closed</option></select></div>
         <div><label class="font-semibold block mb-0.5">Due date xử lý</label><input type="date" x-model="editPmModal.data.issue_due_date" class="w-full border rounded p-1.5" /></div>
-        <div class="md:col-span-2 p-2 bg-blue-50 border rounded"><label class="block font-bold text-blue-900 mb-1">📷 Thay đổi ảnh (bỏ trống nếu giữ ảnh cũ)</label><input type="file" id="editPmPhoto" accept="image/*" class="text-xs w-full" /></div>
+        <div class="md:col-span-2 p-2.5 bg-blue-50 border border-blue-200 rounded-lg space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-blue-900">📷 Chụp ảnh thay thế (bỏ trống nếu giữ ảnh cũ)</span>
+            <span x-show="editPmModal.data.new_photo_base64" class="text-[10px] font-bold text-emerald-700">✓ Đã chụp ảnh mới</span>
+          </div>
+          <label class="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-blue-600 active:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer shadow-sm">
+            <span>📸 Chụp Ảnh Camera Trực Tiếp</span>
+            <input type="file" accept="image/*" capture="environment" @change="setEditPmPhoto($event)" class="hidden" />
+          </label>
+          <div x-show="editPmModal.data.new_photo_base64" class="relative w-16 h-16 rounded overflow-hidden border bg-white">
+            <img :src="editPmModal.data.new_photo_base64" @click="previewImg = editPmModal.data.new_photo_base64" class="w-full h-full object-cover cursor-zoom-in" />
+            <button type="button" @click="editPmModal.data.new_photo_base64=''" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+          </div>
+        </div>
         <div class="md:col-span-2 flex justify-end gap-2 pt-2 border-t"><button type="button" @click="editPmModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button><button type="submit" :disabled="loading" class="px-4 py-1.5 bg-amber-600 text-white font-bold rounded">Lưu Chỉnh Sửa</button></div>
       </form>
     </div>
@@ -1096,18 +1158,15 @@
           </div>
           <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-blue-900">📷 Hình ảnh bằng chứng * (Chụp được nhiều tấm)</span>
-              <span class="text-xs font-extrabold text-blue-700" x-text="modal.images.length + ' ảnh'"></span>
+              <span class="text-xs font-bold text-blue-900">📷 Chụp ảnh bằng chứng trực tiếp * (Tối đa 5 tấm)</span>
+              <span class="text-xs font-extrabold text-blue-700" x-text="modal.images.length + ' / 5 ảnh'"></span>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 bg-blue-600 active:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer text-center shadow-sm">
-                <span>📸 Chụp Camera</span>
+            <div>
+              <label class="w-full flex items-center justify-center gap-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-lg text-sm font-bold cursor-pointer text-center shadow">
+                <span>📸 Chụp Ảnh Camera Trực Tiếp</span>
                 <input type="file" accept="image/*" capture="environment" @change="addPmPhotos($event)" class="hidden" />
               </label>
-              <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 bg-white active:bg-slate-100 text-blue-800 border-2 border-blue-400 rounded-lg text-xs font-bold cursor-pointer text-center">
-                <span>🖼️ Chọn Thư Viện</span>
-                <input type="file" multiple accept="image/*" @change="addPmPhotos($event)" class="hidden" />
-              </label>
+              <p class="text-[10px] text-blue-800 mt-1 text-center">Chỉ hỗ trợ chụp trực tiếp bằng Camera (bấm thêm để chụp nhiều tấm).</p>
             </div>
             <div x-show="compressingPhoto" class="text-[11px] text-blue-700 font-semibold animate-pulse">⏳ Đang nén ảnh siêu nhẹ...</div>
             <div class="flex flex-wrap gap-2 pt-1" x-show="modal.images.length > 0">
@@ -1138,7 +1197,20 @@
         <input type="text" x-model="returnModal.returner_name" required placeholder="Người trả *" class="w-full border rounded p-2" />
         <input type="text" x-model="returnModal.return_confirmer" :readonly="auth.role==='user'" required class="w-full border rounded p-2 bg-slate-50 font-semibold" />
         <select x-model="returnModal.return_status" class="w-full border rounded p-2"><option value="Đã trả (OK)">Đã trả (OK)</option><option value="Hư hỏng/Thiếu PK">Hư hỏng / Thiếu PK</option></select>
-        <div class="p-2 bg-emerald-50 border rounded"><label class="block text-xs font-bold mb-1">📷 Ảnh lúc trả *</label><input type="file" id="returnPhotoInput" accept="image/*" capture="environment" required class="text-xs w-full" /></div>
+        <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-emerald-900">📷 Ảnh lúc trả thiết bị *</span>
+            <span x-show="returnModal.photo_base64" class="text-[10px] font-bold text-emerald-700">✓ Đã chụp</span>
+          </div>
+          <label class="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-600 active:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer shadow-sm">
+            <span x-text="returnModal.photo_base64 ? '📸 Chụp Lại Camera' : '📸 Chụp Ảnh Trực Tiếp'"></span>
+            <input type="file" accept="image/*" capture="environment" @change="setReturnPhoto($event)" class="hidden" />
+          </label>
+          <div x-show="returnModal.photo_base64" class="relative w-16 h-16 rounded overflow-hidden border border-emerald-300 bg-white">
+            <img :src="returnModal.photo_base64" @click="previewImg = returnModal.photo_base64" class="w-full h-full object-cover cursor-zoom-in" />
+            <button type="button" @click="returnModal.photo_base64=''" class="absolute top-0 right-0 bg-red-600 text-white w-4 h-4 text-[10px] font-bold flex items-center justify-center">&times;</button>
+          </div>
+        </div>
         <div class="flex justify-end gap-2"><button type="button" @click="returnModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button><button type="submit" :disabled="loading" class="px-4 py-1.5 bg-emerald-600 text-white font-bold rounded">Hoàn Tất</button></div>
       </form>
     </div>
@@ -1248,13 +1320,15 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzgjVmTv6r3qFrtfqs6GnlygC4alEKjl9ZkgEmk7cKhOCA8cY2pfLHjissizdu4aNtR2w/exec";
+    // Lưu đối tượng Chart.js ngoài Proxy của AlpineJS để tránh xung đột trên iOS/Safari
+    const _pmCharts = { daily: null, donut: null, byType: null };
 
     function app() {
       return {
         viewMode: window.innerWidth < 768 ? 'mobile' : 'desktop',
         auth: { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' },
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
-        tab: 'overview', search: '', pmFilter: 'all', loading: false,
+        tab: 'overview', search: '', pmFilter: 'all', loading: false, chartRange: 14,
         newPmTab: 'Daily', editPmTab: 'Daily',
         historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' },
         meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', isCurrentShiftOff: false, weekRange: '', allQuarterlyDone: false },
@@ -1268,11 +1342,11 @@
         leaderActionModal: { open: false, data: { row_index: 0, equipment_code: '', check_date: '', shift: '', performed_by: '', fail_reason: '', corrective_action: '', leader_action: '', issue_status: 'Pending', issue_due_date: '' } },
         editPmModal: { open: false, data: { row_index: 0, equipment_code: '', check_date: '', shift: 'Day', pm_type: 'Daily', final_result: 'Pass', fail_reason: '', corrective_action: '', performed_by: '', pm_status: 'Đúng hạn', late_reason: '', leader_action: '', issue_status: '', issue_due_date: '', checklist: [] } },
         editLoanModal: { open: false, data: { loan_id: '', loan_date: '', loan_shift: 'D', loan_time: '', borrower_name: '', borrower_dept: '', equipment_code: '', equipment_name: '', phone_number: '', loan_confirmer: '', return_status: 'Đang mượn' } },
-        returnModal: { open: false, loan: null, returner_name: '', return_confirmer: '', return_status: 'Đã trả (OK)' },
+        returnModal: { open: false, loan: null, returner_name: '', return_confirmer: '', return_status: 'Đã trả (OK)', photo_base64: '' },
         editModal: { open: false, original_code: '', mediaChanged: false, data: {} },
         pmDetailModal: { open: false, record: null, checklist: [], images: [], loadingImg: false },
         galleryModal: { open: false, code: '', name: '', eqImages: [], accessories: [], loading: false },
-        loanForm: { equipment_code: '', borrower_name: '', borrower_dept: 'QM', phone_number: '', loan_confirmer: '', confirm_mode: 'sign', borrower_emp_id: '', borrower_agreed: false },
+        loanForm: { equipment_code: '', borrower_name: '', borrower_dept: 'QM', phone_number: '', loan_confirmer: '', confirm_mode: 'sign', borrower_emp_id: '', borrower_agreed: false, photo_base64: '' },
         newEq: {
           equipment_code: '', asset_no: '', equipment_name: '', owner_dept: 'IPQC', used_place: 'IPQC',
           date_begin: '', calib_freq: 'Yearly', pm_freq: 'Daily/Weekly', calib_by: 'E',
@@ -1291,6 +1365,7 @@
           this.pendingEquipments = data.pendingEquipments || [];
           this.loans = data.loans || [];
           this.history = data.history || [];
+          if (this.tab === 'overview') this.$nextTick(() => this.renderCharts());
         },
 
         async init() {
@@ -1312,7 +1387,10 @@
             }
           }
           this.refresh();
-          this.$watch('tab', v => { if (v === 'loan' && this.loanForm.confirm_mode === 'sign') setTimeout(() => this.initSignCanvas(), 200); });
+          this.$watch('tab', v => {
+            if (v === 'loan' && this.loanForm.confirm_mode === 'sign') setTimeout(() => this.initSignCanvas(), 200);
+            if (v === 'overview') setTimeout(() => this.renderCharts(), 120);
+          });
 
           // TỰ ĐỘNG CẬP NHẬT DỮ LIỆU MỖI 1 PHÚT (60 GIÂY)
           setInterval(() => {
@@ -1426,6 +1504,138 @@
         goHistoryFail() { this.historyFilter.result = 'Fail'; this.tab = 'history'; },
         goHistoryNoAction() { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = 'all'; this.historyFilter.issueStatus = this.failStats.noActionCount > 0 ? 'NoAction' : 'all'; this.tab = 'history'; },
         goHistoryNoActionByType(type) { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = type; this.historyFilter.issueStatus = 'NoAction'; this.tab = 'history'; },
+        goHistoryPendingWithAction() { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = 'all'; this.historyFilter.issueStatus = 'Pending'; this.tab = 'history'; },
+        goHistoryClosed() { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = 'all'; this.historyFilter.issueStatus = 'Closed'; this.tab = 'history'; },
+        setChartRange(days) { this.chartRange = days; this.$nextTick(() => this.renderCharts()); },
+        renderCharts() {
+          if (typeof Chart === 'undefined') return;
+
+          // 1. Biểu đồ kết quả & tiến độ PM Daily hàng ngày (Cột Ca Ngày / Ca Đêm + Đường tiến độ TB)
+          const cDaily = document.getElementById('chartDailyPm');
+          if (cDaily) {
+            let rows = [...this.dailyBreakdown].reverse(); // Thứ tự thời gian tăng dần (trái -> phải)
+            if (this.chartRange > 0 && rows.length > this.chartRange) {
+              rows = rows.slice(rows.length - this.chartRange);
+            }
+            const labels = rows.map(r => r.date.slice(5)); // MM-DD
+            const dayPct = rows.map(r => {
+              if (r.dayNotApplicable || r.dayOff) return null;
+              return r.day.totalDaily ? Math.round((r.day.doneDaily / r.day.totalDaily) * 100) : 0;
+            });
+            const nightPct = rows.map(r => {
+              if (r.nightNotStarted || r.nightOff) return null;
+              return r.night.totalDaily ? Math.round((r.night.doneDaily / r.night.totalDaily) * 100) : 0;
+            });
+            const avgPct = rows.map((r, i) => {
+              const vals = [dayPct[i], nightPct[i]].filter(v => v !== null);
+              return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+            });
+
+            if (_pmCharts.daily) { _pmCharts.daily.destroy(); _pmCharts.daily = null; }
+            _pmCharts.daily = new Chart(cDaily.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels,
+                datasets: [
+                  { label: '☀️ Ca Ngày (%)', data: dayPct, backgroundColor: 'rgba(245, 158, 11, 0.85)', borderRadius: 4, order: 2 },
+                  { label: '🌙 Ca Đêm (%)', data: nightPct, backgroundColor: 'rgba(79, 70, 229, 0.85)', borderRadius: 4, order: 2 },
+                  { label: '📈 Tiến độ TB (%)', data: avgPct, type: 'line', borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 2.5, pointRadius: 3.5, tension: 0.25, spanGaps: true, order: 1 }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                  y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+                  x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+                },
+                plugins: {
+                  legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+                  tooltip: {
+                    callbacks: {
+                      title: (items) => {
+                        const idx = items[0]?.dataIndex;
+                        return idx != null && rows[idx] ? 'Ngày ' + rows[idx].date : '';
+                      },
+                      label: (ctx) => {
+                        const r = rows[ctx.dataIndex];
+                        if (!r) return '';
+                        if (ctx.datasetIndex === 0) {
+                          if (r.dayNotApplicable) return '☀️ Ca Ngày: Chưa áp dụng';
+                          if (r.dayOff) return '☀️ Ca Ngày: OFF';
+                          return `☀️ Ca Ngày: ${r.day.doneDaily}/${r.day.totalDaily} (${ctx.raw}%) • Thiếu: ${r.day.missingCount}`;
+                        }
+                        if (ctx.datasetIndex === 1) {
+                          if (r.nightNotStarted) return '🌙 Ca Đêm: Chưa đến ca';
+                          if (r.nightOff) return '🌙 Ca Đêm: OFF';
+                          return `🌙 Ca Đêm: ${r.night.doneDaily}/${r.night.totalDaily} (${ctx.raw}%) • Thiếu: ${r.night.missingCount}`;
+                        }
+                        return `📈 Tiến độ TB ngày: ${ctx.raw != null ? ctx.raw + '%' : '-'}`;
+                      }
+                    }
+                  }
+                }
+              }
+            });
+          }
+
+          // 2. Biểu đồ tròn (Doughnut): Tỷ lệ Chưa Action / Đã Action (Pending) / Đã Closed
+          const cDonut = document.getElementById('chartActionDonut');
+          const fs = this.failStats;
+          if (cDonut) {
+            if (_pmCharts.donut) { _pmCharts.donut.destroy(); _pmCharts.donut = null; }
+            const hasFails = fs.totalFail > 0;
+            _pmCharts.donut = new Chart(cDonut.getContext('2d'), {
+              type: 'doughnut',
+              data: {
+                labels: hasFails ? ['Chưa Action', 'Đã Action (Pending)', 'Đã Closed'] : ['Chưa có lỗi FAIL'],
+                datasets: [{
+                  data: hasFails ? [fs.noActionCount, fs.actionPendingCount, fs.totalClosed] : [1],
+                  backgroundColor: hasFails ? ['#dc2626', '#f59e0b', '#10b981'] : ['#e2e8f0'],
+                  borderWidth: 2,
+                  borderColor: '#ffffff'
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '64%',
+                plugins: {
+                  legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, padding: 8 } }
+                }
+              }
+            });
+          }
+
+          // 3. Biểu đồ cột chồng (Stacked Bar): Tiến độ Action theo loại PM (Daily / Weekly / Quarterly)
+          const cByType = document.getElementById('chartActionByType');
+          if (cByType) {
+            if (_pmCharts.byType) { _pmCharts.byType.destroy(); _pmCharts.byType = null; }
+            _pmCharts.byType = new Chart(cByType.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels: fs.bars.map(b => b.type),
+                datasets: [
+                  { label: 'Chưa Action', data: fs.bars.map(b => b.noAction), backgroundColor: '#dc2626', borderRadius: 3 },
+                  { label: 'Có Action (Pending)', data: fs.bars.map(b => b.actionPending), backgroundColor: '#f59e0b', borderRadius: 3 },
+                  { label: 'Đã Closed', data: fs.bars.map(b => b.closed), backgroundColor: '#10b981', borderRadius: 3 }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  x: { stacked: true, ticks: { font: { size: 10 } }, grid: { display: false } },
+                  y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0, font: { size: 10 } }, grid: { color: '#f1f5f9' } }
+                },
+                plugins: {
+                  legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, padding: 8 } }
+                }
+              }
+            });
+          }
+        },
         resetHistoryFilter() { this.historyFilter = { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' }; },
         getRecordLeader(h) {
           if (!h) return '-';
@@ -1586,12 +1796,16 @@
             const pendingListType = list.filter(f => String(f.Issue_Status || 'Pending').trim() !== 'Closed');
             const pending = pendingListType.length;
             const noAction = pendingListType.filter(f => String(f.Leader_Action || '').trim() === '').length;
+            const actionPending = Math.max(0, pending - noAction);
             const total = list.length;
-            return { type: t, total, pending, closed, noAction, pendingPct: total ? Math.round((pending / total) * 100) : 0, closedPct: total ? Math.round((closed / total) * 100) : 0 };
+            return { type: t, total, pending, closed, noAction, actionPending, pendingPct: total ? Math.round((pending / total) * 100) : 0, closedPct: total ? Math.round((closed / total) * 100) : 0 };
           });
           const pendingList = fails.filter(f => String(f.Issue_Status || 'Pending').trim() !== 'Closed');
           const noActionCount = pendingList.filter(f => String(f.Leader_Action || '').trim() === '').length;
-          return { totalFail: fails.length, totalPending: pendingList.length, totalClosed: fails.length - pendingList.length, noActionCount, bars, pendingList };
+          const actionPendingCount = Math.max(0, pendingList.length - noActionCount);
+          const totalClosed = fails.length - pendingList.length;
+          const closedPct = fails.length ? Math.round((totalClosed / fails.length) * 100) : 100;
+          return { totalFail: fails.length, totalPending: pendingList.length, totalClosed, noActionCount, actionPendingCount, closedPct, bars, pendingList };
         },
 
         // CHI TIẾT TỪNG NGÀY (BẮT ĐẦU TỪ CA ĐÊM 2026-12-07)
@@ -1705,18 +1919,33 @@
               performed_by: rec.Performed_By || '', pm_status: rec.PM_Status || 'Đúng hạn', late_reason: rec.Late_Reason || '',
               leader_action: rec.Leader_Action || '', issue_status: rec.Issue_Status || '',
               issue_due_date: this.formatDate(rec.Issue_Due_Date) !== '-' ? this.formatDate(rec.Issue_Due_Date) : '',
+              new_photo_base64: '',
               checklist: JSON.parse(JSON.stringify(parsed))
             }
           };
         },
+        async setEditPmPhoto(e) {
+          const f = (e.target.files || [])[0];
+          if (f) this.editPmModal.data.new_photo_base64 = await this.toBase64(f, 340, 0.38);
+          e.target.value = '';
+        },
+        async setLoanPhoto(e) {
+          const f = (e.target.files || [])[0];
+          if (f) this.loanForm.photo_base64 = await this.toBase64(f, 360, 0.42);
+          e.target.value = '';
+        },
+        async setReturnPhoto(e) {
+          const f = (e.target.files || [])[0];
+          if (f) this.returnModal.photo_base64 = await this.toBase64(f, 360, 0.42);
+          e.target.value = '';
+        },
         async submitEditPmRecord() {
           this.loading = true;
           try {
-            const fileEl = document.getElementById('editPmPhoto');
-            const newImg = (fileEl && fileEl.files && fileEl.files[0]) ? await this.toBase64(fileEl.files[0]) : '';
+            const newImg = this.editPmModal.data.new_photo_base64 || '';
             const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'UPDATE_PM_RECORD', role: this.auth.role, ...this.editPmModal.data, image_base64: newImg }) })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            if (fileEl) fileEl.value = '';
+            this.editPmModal.data.new_photo_base64 = '';
             this.editPmModal.open = false; await this.refresh(); alert("Đã cập nhật bản ghi PM!");
           } finally { this.loading = false; }
         },
@@ -1867,7 +2096,7 @@
             sigDataUrl = this.generateStampSignature(this.loanForm.borrower_name, this.loanForm.borrower_emp_id.trim(), this.loanForm.borrower_dept);
             confirmNote = `Xác nhận điện tử - Mã NV: ${this.loanForm.borrower_emp_id.trim()}`;
           }
-          const photoFile = document.getElementById('loanPhotoInput').files[0]; if (!photoFile) return alert("Vui lòng chụp ảnh lúc giao mượn!");
+          if (!this.loanForm.photo_base64) return alert("Vui lòng chụp ảnh trực tiếp lúc giao mượn!");
           this.loading = true;
           try {
             const eq = this.equipments.find(e => e.Equipment_Code === this.loanForm.equipment_code);
@@ -1876,24 +2105,23 @@
               body: JSON.stringify({
                 action: 'BORROW', ...this.loanForm, confirm_note: confirmNote,
                 equipment_name: eq ? eq.Equipment_Name : '', signature_base64: sigDataUrl,
-                loan_photo_base64: await this.toBase64(photoFile)
+                loan_photo_base64: this.loanForm.photo_base64
               })
             })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
             this.clearSignCanvas();
-            this.loanForm.equipment_code = ''; this.loanForm.borrower_emp_id = ''; this.loanForm.borrower_agreed = false;
-            document.getElementById('loanPhotoInput').value = '';
+            this.loanForm.equipment_code = ''; this.loanForm.borrower_emp_id = ''; this.loanForm.borrower_agreed = false; this.loanForm.photo_base64 = '';
             await this.refresh(); alert("Đã ghi nhận phiếu mượn!");
           } finally { this.loading = false; }
         },
-        openReturnModal(l) { this.returnModal = { open: true, loan: l, returner_name: l.Borrower_Name, return_confirmer: this.activeOperator, return_status: 'Đã trả (OK)' }; },
+        openReturnModal(l) { this.returnModal = { open: true, loan: l, returner_name: l.Borrower_Name, return_confirmer: this.activeOperator, return_status: 'Đã trả (OK)', photo_base64: '' }; },
         async submitReturn() {
-          const photoFile = document.getElementById('returnPhotoInput').files[0]; if (!photoFile) return alert("Vui lòng chụp ảnh!");
+          if (!this.returnModal.photo_base64) return alert("Vui lòng chụp ảnh trực tiếp lúc trả thiết bị!");
           this.loading = true;
           try {
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'RETURN', loan_id: this.returnModal.loan.Loan_ID, equipment_code: this.returnModal.loan.Equipment_Code, equipment_name: this.returnModal.loan.Equipment_Name, returner_name: this.returnModal.returner_name, return_status: this.returnModal.return_status, return_confirmer: this.returnModal.return_confirmer, return_photo_base64: await this.toBase64(photoFile) }) })).json();
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'RETURN', loan_id: this.returnModal.loan.Loan_ID, equipment_code: this.returnModal.loan.Equipment_Code, equipment_name: this.returnModal.loan.Equipment_Name, returner_name: this.returnModal.returner_name, return_status: this.returnModal.return_status, return_confirmer: this.returnModal.return_confirmer, return_photo_base64: this.returnModal.photo_base64 }) })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            this.returnModal.open = false; await this.refresh(); alert("Đã xác nhận trả thiết bị!");
+            this.returnModal.open = false; this.returnModal.photo_base64 = ''; await this.refresh(); alert("Đã xác nhận trả thiết bị!");
           } finally { this.loading = false; }
         },
         async submitNewEq() {
