@@ -283,19 +283,30 @@
           </div>
 
           <!-- BIỂU ĐỒ 4: LEADER MANAGEMENT KPI (HIỆU QUẢ QUẢN LÝ TEAM) -->
-          <div class="xl:col-span-6 bg-white p-4 rounded-xl shadow space-y-3 flex flex-col justify-between">
-            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <div class="xl:col-span-6 bg-white p-4 rounded-xl shadow flex flex-col gap-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2 shrink-0">
               <div>
                 <h3 class="font-bold text-sm text-emerald-950">🏆 Hiệu Quả Quản Lý Team Của Leader</h3>
                 <p class="text-[11px] text-slate-500">So sánh 4 chỉ số: Tiến độ PM, Đúng hạn, Tỷ lệ nhập Action & Xử lý lỗi kịp hạn</p>
               </div>
               <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">KPI 0 – 100%</span>
             </div>
-            <div class="relative w-full h-60">
+            <!-- Chú thích Leader đưa hẳn lên trên cùng (tránh đè số 100% trên đỉnh cột) -->
+            <div class="flex flex-wrap items-center justify-center gap-4 shrink-0 text-xs font-bold" x-show="leaderStats.length > 0">
+              <template x-for="(ld, idx) in leaderStats" :key="'lg-' + ld.name">
+                <button type="button" @click="toggleLeaderDataset(idx)"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 transition cursor-pointer"
+                        :class="leaderHidden[idx] ? 'opacity-40 line-through' : ''">
+                  <span class="w-3.5 h-3.5 rounded-sm inline-block shrink-0" :style="'background:' + getLeaderColor(idx)"></span>
+                  <span class="text-slate-800" x-text="ld.name"></span>
+                </button>
+              </template>
+            </div>
+            <div class="relative w-full flex-1 min-h-[300px]">
               <canvas id="chartLeaderKpi"></canvas>
             </div>
             <!-- Bảng tóm tắt chỉ số từng Leader -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t text-[11px]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t text-[11px] shrink-0">
               <template x-for="ld in leaderStats" :key="ld.name">
                 <div class="p-2.5 rounded-xl border bg-slate-50 space-y-1">
                   <div class="flex justify-between items-center">
@@ -1391,7 +1402,7 @@
         viewMode: window.innerWidth < 768 ? 'mobile' : 'desktop',
         auth: { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' },
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
-        tab: 'overview', search: '', pmFilter: 'all', loading: false, chartRange: 14, techChartRange: 14,
+        tab: 'overview', search: '', pmFilter: 'all', loading: false, chartRange: 14, techChartRange: 14, leaderHidden: {},
         newPmTab: 'Daily', editPmTab: 'Daily',
         historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' },
         meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', isCurrentShiftOff: false, weekRange: '', allQuarterlyDone: false },
@@ -1571,6 +1582,18 @@
         goHistoryClosed() { this.historyFilter.result = 'Fail'; this.historyFilter.pmType = 'all'; this.historyFilter.issueStatus = 'Closed'; this.tab = 'history'; },
         setChartRange(days) { this.chartRange = days; this.$nextTick(() => this.renderCharts()); },
         setTechRange(days) { this.techChartRange = days; this.$nextTick(() => this.renderCharts()); },
+        getLeaderColor(idx) {
+          const colors = ['#f97316', '#2563eb', '#10b981', '#9333ea'];
+          return colors[idx % colors.length];
+        },
+        toggleLeaderDataset(idx) {
+          const chart = _pmCharts.leader;
+          if (!chart) return;
+          const nextHidden = !this.leaderHidden[idx];
+          this.leaderHidden = { ...this.leaderHidden, [idx]: nextHidden };
+          chart.setDatasetVisibility(idx, !nextHidden);
+          chart.update();
+        },
         renderCharts() {
           if (typeof Chart === 'undefined') return;
 
@@ -1794,13 +1817,12 @@
           const lList = this.leaderStats;
           if (cLeader) {
             if (_pmCharts.leader) { _pmCharts.leader.destroy(); _pmCharts.leader = null; }
-            const colors = ['#f97316', '#2563eb', '#10b981', '#9333ea'];
             const leaderLabelsPlugin = {
               id: 'leaderBarLabels',
               afterDatasetsDraw(chart) {
                 const { ctx, data } = chart;
                 ctx.save();
-                ctx.font = 'bold 11px sans-serif';
+                ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 data.datasets.forEach((ds, dsIdx) => {
@@ -1810,7 +1832,7 @@
                     const val = ds.data[i];
                     if (val == null) return;
                     ctx.fillStyle = ds.backgroundColor || '#0f172a';
-                    ctx.fillText(val + '%', bar.x, bar.y - 4);
+                    ctx.fillText(val + '%', bar.x, bar.y - 6);
                   });
                 });
                 ctx.restore();
@@ -1823,20 +1845,21 @@
                 datasets: lList.map((ld, idx) => ({
                   label: ld.name,
                   data: [ld.completionPct, ld.onTimePct, ld.actionRatePct, ld.timelyHandlePct],
-                  backgroundColor: colors[idx % colors.length],
-                  borderRadius: 5
+                  backgroundColor: this.getLeaderColor(idx),
+                  borderRadius: 6,
+                  hidden: Boolean(this.leaderHidden[idx])
                 }))
               },
               options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                layout: { padding: { top: 20 } },
+                layout: { padding: { top: 26, right: 6, left: 4, bottom: 0 } },
                 scales: {
                   y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 10 } }, grid: { color: '#f1f5f9' } },
-                  x: { ticks: { font: { size: 10, weight: 'bold' } }, grid: { display: false } }
+                  x: { ticks: { font: { size: 11, weight: 'bold' } }, grid: { display: false } }
                 },
                 plugins: {
-                  legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
+                  legend: { display: false },
                   tooltip: {
                     callbacks: {
                       label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}%`
