@@ -1,3 +1,1916 @@
+
+Thư viện
+Đã lên lịch
+Tuỳ chỉnh
+
+Hiện thêm
+Sổ ghi chú mới
+Đề xuất Giải pháp Phát triển Web App Quản lý Onhold & Rework cho IPQC Chào bạn, qua thông tin bạn chia sẻ và cấu
+Xây Dựng Web App
+TTI FAI Schema
+Quản lý ECO Excel
+Phân tích IPQC Audit
+Quản lý Changeover TTI
+reworkfc.tiencosa96.workers.dev/ hiện tại trước đây mình có làm 1 web tích hợp nhiều web app lại với
+Khắc phục lỗi Flow
+Tổng hợp dữ liệu PM
+Khắc phục lỗi Gemini không xuất được code
+Tỷ lệ mẫu AQL G-III
+Kiểm Tra Spec Excel
+Hỗ Trợ IPQC TTI
+Đối chiếu Pallet Serial
+Tạo file excel
+Dữ liệu sản xuất
+Tạo Biểu Mẫu Kaizen
+Dịch ý tưởng Kaizen
+Tối ưu ảnh PowerPoint
+Phân tích quy trình
+Vượt giới hạn ảnh Microsoft Forms
+Khôi phục file Excel
+Quản lý công việc
+Kiểm tra Punch Code AEG
+Cập nhật hệ thống ECO Tracking (Hợp nhất quy trình FC, CPT & KA, Tự động hóa trạng thái DONE) ### 📋
+Viết hàm Excel
+Cải Tiến Kaizen IPQC
+Tổng Hợp Issue Zalo
+Quản lý lỗi IPQC
+Từ chối giải thích in tem
+Giải thích thông số đầu nối
+Trò chuyện với Gemini
+Lỗi This range won't work because it doesn't align with the existing table... xảy ra vì có ít nhất 1 tab trong file Master có Table không bắt đầu ở ô A1 (ví dụ: tiêu đề Table nằm ở dòng 2, dòng 3 hoặc bắt đầu từ cột B), trong khi đoạn code cũ đang cố định ép Table về A1.   
+image_ae9242.png
+
+Cách khắc phục
+Bạn mở lại cửa sổ VBA (Alt + F11), chỉ cần thay thế hàm SyncSheetIntoTable bằng phiên bản tự động nhận diện đúng dòng tiêu đề & cột bắt đầu của từng Table dưới đây (đồng thời bỏ dấu tiếng Việt ở thông báo MsgBox để không bị lỗi chữ L?i Macro):   
+image_ae9242.png
+
+VBA
+Private Function SyncSheetIntoTable(wsSrc As Worksheet, wsDest As Worksheet) As Long
+    Dim srcHeaderRow As Long, srcStartCol As Long, srcColCount As Long, lastSrcRow As Long
+    Dim destHeaderRow As Long, destStartCol As Long, destColCount As Long, colCount As Long
+    Dim maxDestRow As Long
+    Dim loSrc As ListObject, loDest As ListObject
+    Dim srcArr As Variant, cleanArr() As Variant
+    Dim r As Long, c As Long, validCount As Long, outRow As Long
+    Dim hasData As Boolean
+    
+    ' Bo Filter neu dang bat
+    On Error Resume Next
+    If wsSrc.FilterMode Then wsSrc.ShowAllData
+    If wsDest.FilterMode Then wsDest.ShowAllData
+    On Error GoTo 0
+    
+    ' 1. Tu dong nhan dien vi tri Table o sheet DICH (Master)
+    If wsDest.ListObjects.Count > 0 Then
+        Set loDest = wsDest.ListObjects(1)
+        destHeaderRow = loDest.HeaderRowRange.Row
+        destStartCol = loDest.Range.Column
+        destColCount = loDest.ListColumns.Count
+    Else
+        destHeaderRow = 1
+        destStartCol = 1
+        destColCount = wsDest.Cells(1, wsDest.Columns.Count).End(xlToLeft).Column
+    End If
+    
+    ' 2. Tu dong nhan dien vi tri Table o sheet NGUON (Sync)
+    If wsSrc.ListObjects.Count > 0 Then
+        Set loSrc = wsSrc.ListObjects(1)
+        srcHeaderRow = loSrc.HeaderRowRange.Row
+        srcStartCol = loSrc.Range.Column
+        srcColCount = loSrc.ListColumns.Count
+    Else
+        srcHeaderRow = 1
+        srcStartCol = 1
+        srcColCount = wsSrc.Cells(1, wsSrc.Columns.Count).End(xlToLeft).Column
+    End If
+    
+    colCount = destColCount
+    If srcColCount < colCount And srcColCount > 0 Then colCount = srcColCount
+    If colCount < 1 Then colCount = 1
+    
+    ' 3. Tim dong cuoi thuc te ben file Sync (quet ca trong va ngoai Table)
+    lastSrcRow = srcHeaderRow
+    For c = srcStartCol To srcStartCol + colCount - 1
+        Dim colLast As Long
+        colLast = wsSrc.Cells(wsSrc.Rows.Count, c).End(xlUp).Row
+        If colLast > lastSrcRow Then lastSrcRow = colLast
+    Next c
+    If Not loSrc Is Nothing Then
+        Dim loEndRow As Long
+        loEndRow = loSrc.Range.Row + loSrc.Range.Rows.Count - 1
+        If loEndRow > lastSrcRow Then lastSrcRow = loEndRow
+    End If
+    
+    ' 4. Doc du lieu nguon & loc bo cac dong trong
+    validCount = 0
+    If lastSrcRow > srcHeaderRow Then
+        srcArr = wsSrc.Range(wsSrc.Cells(srcHeaderRow + 1, srcStartCol), wsSrc.Cells(lastSrcRow, srcStartCol + colCount - 1)).Value
+        
+        If IsArray(srcArr) Then
+            For r = 1 To UBound(srcArr, 1)
+                hasData = False
+                For c = 1 To colCount
+                    If Len(Trim(CStr(srcArr(r, c)))) > 0 Then
+                        hasData = True
+                        Exit For
+                    End If
+                Next c
+                If hasData Then validCount = validCount + 1
+            Next r
+            
+            If validCount > 0 Then
+                ReDim cleanArr(1 To validCount, 1 To colCount)
+                outRow = 0
+                For r = 1 To UBound(srcArr, 1)
+                    hasData = False
+                    For c = 1 To colCount
+                        If Len(Trim(CStr(srcArr(r, c)))) > 0 Then
+                            hasData = True
+                            Exit For
+                        End If
+                    Next c
+                    If hasData Then
+                        outRow = outRow + 1
+                        For c = 1 To colCount
+                            cleanArr(outRow, c) = srcArr(r, c)
+                        Next c
+                    End If
+                Next r
+            End If
+        ElseIf Len(Trim(CStr(srcArr))) > 0 Then
+            validCount = 1
+            ReDim cleanArr(1 To 1, 1 To 1)
+            cleanArr(1, 1) = srcArr
+        End If
+    End If
+    
+    ' 5. Don sach du lieu cu & Resize Table dung vi tri goc (headerRow & startCol)
+    maxDestRow = wsDest.UsedRange.Row + wsDest.UsedRange.Rows.Count - 1
+    If maxDestRow < destHeaderRow + 2 Then maxDestRow = destHeaderRow + 2
+    
+    ' Xoa sach tu dong du lieu thu 2 tro xuong, giu lai dong du lieu dau tien lam format mau
+    wsDest.Range(wsDest.Cells(destHeaderRow + 2, destStartCol), wsDest.Cells(maxDestRow, destStartCol + destColCount - 1)).Clear
+    wsDest.Range(wsDest.Cells(destHeaderRow + 1, destStartCol), wsDest.Cells(destHeaderRow + 1, destStartCol + destColCount - 1)).ClearContents
+    
+    If Not loDest Is Nothing Then
+        ' Co Table ve 1 dong du lieu truoc, sau do gian dung bang so dong moi
+        loDest.Resize wsDest.Range(wsDest.Cells(destHeaderRow, destStartCol), wsDest.Cells(destHeaderRow + 1, destStartCol + destColCount - 1))
+        If validCount > 0 Then
+            wsDest.Cells(destHeaderRow + 1, destStartCol).Resize(validCount, colCount).Value = cleanArr
+            loDest.Resize wsDest.Range(wsDest.Cells(destHeaderRow, destStartCol), wsDest.Cells(destHeaderRow + validCount, destStartCol + destColCount - 1))
+        End If
+    Else
+        If validCount > 0 Then
+            wsDest.Cells(destHeaderRow + 1, destStartCol).Resize(validCount, colCount).Value = cleanArr
+            wsDest.ListObjects.Add(xlSrcRange, wsDest.Range(wsDest.Cells(destHeaderRow, destStartCol), wsDest.Cells(destHeaderRow + validCount, destStartCol + colCount - 1)), , xlYes).TableStyle = "TableStyleMedium2"
+        End If
+    End If
+    
+    SyncSheetIntoTable = validCount
+End Function
+Bấm Ctrl + S rồi chạy lại Macro RefreshAllFromSync — lần này tất cả các tab dù Table nằm ở dòng/cột nào cũng sẽ tự căn chỉnh chuẩn và kéo đủ 100% số dòng.
+
+Về Set PM Daily, Weekly và Quaterly
+
+Như tôi đã đề cập trước đó lịch PM sẽ setup vào thứ 6 hàng tuần cho lịch PM tuần tiếp theo (từ 7h sáng chủ nhật -> 7h sáng chủ nhật kế tiếp).
+
+Lịch tuần trước:
+
++ Daily: 2 team
+
++ Weekly: Ca ngày – Leader Harvey Minh
+
++ Quaterly: Ca đêm – Leader Leon Tiến
+
+Đến thứ 6 tôi đã setup lịch cho tuần này: Weekly – Ca đêm – Leader Leon Tiến
+
+ Nhưng thực tế sáng chủ nhật mail tự động gửi lại cảm ơn Leader Tiến done PM Weekly? Vậy lịch đang chạy như thế nào?
+
+Tôi cần chốt lại, lịch PM Weekly (cho tuần tiếp theo) sẽ set vào thứ 6 hàng tuần bởi master Leon Tiến. Lúc đó:
+
+- PM Daily vẫn set như App hiện tại
+
+- PM Weekly -> set cho tuần tiếp theo -> Mail chốt vào chủ nhật sẽ phải gửi đúng Leader tuần hiện tại PM. Ví dụ: Tuân trước Ca ngày Leader Harvey Minh PM thì phải gửi mail báo cáo cho Leader Minh về hiện trạng PM của tuần vừa rồi.
+
+- PM Quaterly: Sẽ set như hiện tại nhưng sẽ gửi mail Alert cho Leader đó trước 1 tuần và yêu cầu thực hiện all thiết bị Quaterly chỉ trong 1 tuần.
+
+ Ngoài ra, có khi chủ nhật không chạy 1 ca hoặc cả 2 ca -> vì vậy phải có 1 chỗ để stick chọn ca hôm đó off -> sẽ không cần PM Daily và không cần Alert về trạng thái PM ngày hôm đó ( chỉ có Master mới có quyền stick lựa chọn phần này)
+
+
+
+ Hãy viết đúng ý của tôi và viết full code liên quan đến.gs và html và gửi lại đây.
+
+2 file code bản cập nhật v7 đã sẵn sàng để tải về:
+
+Backend (Ma_gs_v7.js — dán vào Mã.gs):
+
+Biểu tượng JS
+Ma_gs_v7
+ JS 
+Frontend (index_v7.html — dán vào index.html):
+
+Biểu tượng HTML
+index_v7
+ HTML 
+Nguyên nhân sáng Chủ Nhật mail lại gửi nhầm tên Leader Leon Tiến
+Trong bản cũ, tab ⚙️ Leader PM chỉ có 1 ô duy nhất là Ca phụ trách PM Tuần (weekly_assigned_shift). Khi bạn vào thứ 6 để đổi sang Ca Đêm (Leon Tiến) cho tuần mới, hệ thống đã ghi đè ngay lập tức lên ca của tuần đang chạy (Ca Ngày – Harvey Minh). Vì vậy đến 07:10 sáng Chủ Nhật, script đọc đúng ô đó và gửi mail cảm ơn Leon Tiến cho tuần vừa kết thúc 06/12 → 13/12 thay vì Harvey Minh.   
+image_0cd45a.png
++ 1
+
+Các nâng cấp đã xử lý triệt để trong bản v7
+Tách riêng 2 ô cho PM Tuần (Tuần HIỆN TẠI & Tuần KẾ TIẾP):
+
+Trong tab ⚙️ Leader PM, phần PM Tuần giờ có 2 mục tách biệt:
+
+1. Ca phụ trách PM Tuần HIỆN TẠI (weekly_assigned_shift): Giữ nguyên Ca & Leader đang thực hiện PM của tuần hiện tại.
+
+2. Ca phụ trách PM Tuần KẾ TIẾP (next_weekly_assigned_shift): Thứ 6 hàng tuần Master vào chọn lịch cho tuần mới ở ô này mà không làm ảnh hưởng tới tuần hiện tại.
+
+Logic tự động lúc 07:10 sáng Chủ Nhật:
+
+Email 1 (Báo cáo tuần vừa kết thúc): Gửi đúng cho Leader của Tuần hiện tại (ví dụ tuần trước Harvey Minh làm thì gửi báo cáo/cảm ơn đúng cho Harvey Minh).
+
+Email 2 (Thông báo lịch tuần mới): Gửi đúng cho Leader của Tuần kế tiếp (ví dụ Leon Tiến).
+
+Tự động xoay vòng (Auto-rollover): Ngay sau khi gửi xong 2 email sáng Chủ Nhật, hệ thống tự đẩy Tuần KẾ TIẾP thành Tuần HIỆN TẠI và để trống ô Tuần KẾ TIẾP chờ thứ 6 tuần sau Master cài tiếp.
+
+PM Quý (Quarterly):
+
+Giữ nguyên cài đặt Leader, Ca phụ trách và ngày Chủ Nhật bắt đầu kỳ PM Quý.
+
+Gửi email Alert nhắc trước 1 tuần (ghi rõ yêu cầu bắt buộc hoàn thành toàn bộ thiết bị PM Quý chỉ trong 1 tuần) và gửi email tổng kết/cảnh báo sau khi hết 1 tuần thực hiện.
+
+Chức năng đánh dấu Ca Nghỉ / OFF (Chỉ tài khoản Master):
+
+Tại tab ⚙️ Leader PM: Có mục 🏖️ Cài Đặt Ca Nghỉ / OFF, cho phép Master chọn ngày, tích ☀️ Ca Ngày OFF và/hoặc 🌙 Ca Đêm OFF (có thể nhập ghi chú như "Chủ Nhật nghỉ"), bấm + Lưu OFF hoặc xóa bất cứ lúc nào.
+
+Bật/tắt nhanh ngay trên Dashboard: Ở bảng Chi Tiết Thực Hiện PM Từng Ngày & Từng Ca, tài khoản Master có sẵn nút OFF / Bỏ OFF ngay tại từng ca.
+
+Tác dụng khi một ca được đánh dấu OFF:
+
+Không yêu cầu PM Daily cho ca đó (không báo đỏ Thiếu 38/38 trên Dashboard, hiện nhãn 🏖️ Ca OFF).
+
+Hệ thống tự động bỏ qua không gửi Email Alert PM Daily cho ca đó.
+
+Các bước cập nhật (Không cần thêm cột mới trên Google Sheet)
+Cập nhật Mã.gs: Mở Ma_gs_v7.js, copy toàn bộ dán đè vào Mã.gs trên Apps Script → điền lại 2 dòng đầu SHAREPOINT_WEBHOOK_URL và SN_TECHS_SHEET_ID → bấm Ctrl + S → Triển khai → Quản lý các bản triển khai → Edit (bút chì) → Phiên bản mới (New version) → Triển khai (Deploy).
+
+Cập nhật index.html: Mở index_v7.html, điền lại link API_URL (/exec của bạn) ở đầu thẻ <script> → dán đè lên index.html trên GitHub → Commit changes → chờ 30 giây rồi bấm Ctrl + Shift + R.
+
+Vào tab ⚙️ Leader PM kiểm tra lại ô PM Tuần HIỆN TẠI đang là Ca Đêm (Leon Tiến) cho tuần 13/12 → 20/12, và bấm OFF cho ca nào nghỉ trong ngày Chủ Nhật hôm nay nếu có.
+
+Ngày 7-Dec ca đêm đã thực hiện đủ 38 thiết bị PM Daily rồi, sao code mới lại ghi còn pending 30 thiết bị?
+
+Nguyên nhân là do trong file Mã.gs, dòng trả về lịch sử PM đang bị giới hạn chỉ lấy 500 dòng mới nhất (slice(0, 500)).   
+Ma_gs_v7.js
+
+Tính từ Ca Đêm 2026-12-07 đến Ca Ngày 2026-12-13, tổng số lượt PM (Daily + Weekly + Quarterly) trong sheet PM_Records đã lên tới khoảng 530 dòng. Vì vậy, khi cắt lấy 500 dòng mới nhất, hệ thống đã cắt mất đúng 30 dòng cũ nhất (nằm ở đầu bảng của Ca Đêm 2026-12-07), khiến Dashboard báo Thiếu 30/38 Daily dù trên Google Sheet vẫn còn đủ dữ liệu.   
+image_1766d4.png
++ 2
+
+Vì bản v6/v7 đã tách ảnh ra tải riêng (Lazy Load) nên dữ liệu chữ rất nhẹ, bạn chỉ cần bỏ giới hạn 500 này trong Mã.gs là xong (không cần sửa index.html):   
+Ma_gs_v7.js
+
+Mở Tiện ích mở rộng → Apps Script của file IPQC_Equipment_DB.
+
+Nhấn Ctrl + F, tìm đoạn:
+
+JavaScript
+const lightHistory = pmData.slice().reverse().slice(0, 500).map(r => ({
+Xóa bỏ .slice(0, 500) để thành:
+
+JavaScript
+const lightHistory = pmData.slice().reverse().map(r => ({
+Bấm Ctrl + S để lưu → Triển khai → Quản lý các bản triển khai → biểu tượng bút chì (Edit) → Phiên bản mới (New version) → Triển khai (Deploy).
+
+Kiểm tra lại: Quay về Web App và nhấn Ctrl + Shift + R, dòng 2026-12-07 Ca Đêm sẽ hiển thị lại ✓ Đủ Daily (38/38) và không bị cắt mất các ngày cũ khi dữ liệu tăng thêm.
+
+Giữ nguyên data bảng như hiện tại về kết qủa PM hàng ngày, tuy nhiên, ở phía trên hãy vẽ biểu đồ thể hiện kết quả PM (biểu đồ hình cột hay hình tròn hay đường line đều được), ngoài ra vẫn thể hiện trên biểu đồ kết quả đã có action hay chưa action và tiến độ như thế nào đều show lên biểu đồ.
+
+Loại bỏ chức năng chọn hình ảnh/têp từ thư viện điện thoại, chỉ được chụp trực tiếp (lưu ý về lỗi bấm chọn chụp không được như trước đó tôi đã báo và đã fixed được issue này)
+
+Bạn đã dừng câu trả lời này
+Giữ nguyên data bảng như hiện tại về kết qủa PM hàng ngày, tuy nhiên, ở phía trên hãy vẽ biểu đồ thể hiện kết quả PM (biểu đồ hình cột hay hình tròn hay đường line đều được), ngoài ra vẫn thể hiện trên biểu đồ kết quả đã có action hay chưa action và tiến độ như thế nào đều show lên biểu đồ.
+
+Loại bỏ chức năng chọn hình ảnh/têp từ thư viện điện thoại, chỉ được chụp trực tiếp (lưu ý về lỗi bấm chọn chụp không được như trước đó tôi đã báo và đã fixed được issue này)
+
+2 file code bản cập nhật v8 của bạn đã sẵn sàng:
+
+Frontend (index_v8.html — dán vào index.html):
+
+Biểu tượng HTML
+index_v8
+ HTML 
+Backend (Ma_gs_v8.js — dán vào Mã.gs, đã tích hợp sẵn bỏ giới hạn 500 dòng):
+
+Biểu tượng JS
+Ma_gs_v8
+ JS 
+Các nâng cấp đã thực hiện trong bản v8
+Giữ nguyên bảng Chi Tiết PM Hàng Ngày & Thêm 3 Biểu Đồ Trực Quan (Chart.js) ngay phía trên:
+
+Biểu đồ 1 — Kết Quả & Tiến Độ PM Daily Hàng Ngày (Cột + Đường Line): So sánh tỷ lệ hoàn thành (%) giữa ☀️ Ca Ngày và 🌙 Ca Đêm theo từng ngày kèm 📈 đường tiến độ trung bình (%), có bộ lọc nhanh 7 ngày / 14 ngày / Tất cả và tooltip hiển thị chi tiết số máy Đã PM / Thiếu / Ca OFF.
+
+Biểu đồ 2 — Tiến Độ Xử Lý Lỗi PM (Biểu đồ tròn Doughnut): Thể hiện tỷ lệ % Closed ở tâm cùng 3 trạng thái: 🔴 Chưa Action, 🟠 Đã Action (Đang Pending) và 🟢 Đã Closed, kèm các nút bấm nhảy thẳng sang tab Lịch Sử PM đúng theo trạng thái lọc.
+
+Biểu đồ 3 — Tiến Độ Action theo Loại PM (Biểu đồ cột chồng Stacked Bar): Phân tách rõ số lượng Chưa Action / Có Action (Pending) / Đã Closed cho từng nhóm Daily, Weekly, Quarterly.
+
+Lưu ý kỹ thuật: Các đối tượng Chart.js được lưu tách biệt ngoài Proxy của AlpineJS nên không bị lỗi treo hay giật trên Safari di động.
+
+Loại bỏ hoàn toàn chọn ảnh từ thư viện — Chỉ cho phép chụp Camera trực tiếp:
+
+Thực hiện PM: Xóa bỏ nút Chọn Thư Viện, giữ lại duy nhất 1 nút lớn 📸 Chụp Ảnh Camera Trực Tiếp dùng cơ chế <label> bọc <input type="file" accept="image/*" capture="environment" class="hidden"> (không dùng thuộc tính multiple để iPhone/Android luôn bật thẳng Camera và không bị lỗi bấm không ăn); bấm lại nút để chụp nhiều tấm (tối đa 5 ảnh/lượt PM).
+
+Mượn thiết bị, Trả thiết bị & Admin Sửa PM: Đồng bộ chuyển toàn bộ sang nút 📸 Chụp Ảnh Trực Tiếp tương tự, nén ảnh siêu nhẹ ngay khi chụp và hiển thị ảnh xem trước.
+
+Các bước cập nhật
+Cập nhật index.html: Mở index_v8.html, điền lại link API_URL (/exec của bạn) ở đầu thẻ <script> → dán đè lên index.html trên GitHub → Commit changes → chờ 30 giây rồi bấm Ctrl + Shift + R (hoặc tải lại trên điện thoại).
+
+Backend Mã.gs: Nếu bạn đã xóa .slice(0, 500) ở lượt trước thì không cần sửa gì thêm; nếu chưa sửa thì dán Ma_gs_v8.js (nhớ điền lại 2 dòng đầu SHAREPOINT_WEBHOOK_URL, SN_TECHS_SHEET_ID) rồi Deploy New version.
+
+Thêm giúp tôi biểu đồ thể hiện Technician PM (đánh giá năng lực tham gia của nhân viên) và biểu đồ cho Leader về hiệu quả quản lý team (tiến độ hoàn thành task, có trễ hạn hay không?, có pending action hay không?, và hiệu quả đưa ra action kịp tiến độ hay không,….)
+
+File index_v9.html đã được bổ sung thêm 2 biểu đồ đánh giá Technician & Leader ngay phía dưới 2 biểu đồ hiện có trên Dashboard (không cần sửa Mã.gs vì backend v8 đã trả đủ dữ liệu):
+
+Biểu tượng HTML
+index_v9
+ HTML 
+2 Biểu đồ mới đã tích hợp
+👷 Biểu Đồ Technician PM (Đánh giá năng lực tham gia của nhân viên):
+
+Biểu đồ cột ngang xếp chồng (Horizontal Stacked Bar): Xếp hạng nhân viên từ cao xuống thấp theo tổng lượt PM đã thực hiện, phân tách rõ màu Daily / Weekly / Quarterly.
+
+Bộ lọc nhanh: Chọn xem theo 7 ngày / 14 ngày / Tất cả.
+
+Chi tiết đánh giá: Rê chuột (hoặc chạm) vào từng cột sẽ hiện tổng lượt PM, % đúng hạn, số lượt trễ/bù và số lỗi FAIL nhân viên phát hiện; phía dưới có thanh xếp hạng Top 5 kèm % đúng hạn.
+
+🏆 Biểu Đồ Hiệu Quả Quản Lý Team Của Leader (KPI 0 – 100%):
+
+Biểu đồ cột nhóm (Grouped Bar): So sánh trực tiếp giữa các Leader trên 4 chỉ số quản lý cốt lõi:
+
+Tiến độ PM (%): Tỷ lệ hoàn thành PM Daily ở các ca Leader phụ trách (tự động trừ các ca OFF).
+
+PM Đúng hạn (%): Tỷ lệ lượt PM làm đúng hạn, không bị trễ/làm bù.
+
+Đã nhập Action (%): Tỷ lệ case FAIL đã được Leader nhập Action (không để trống Chưa Action).
+
+Xử lý kịp hạn (%): Tỷ lệ case FAIL đã Closed hoặc còn trong hạn Due date (không bị quá hạn Due date mà vẫn Pending).
+
+Thẻ điểm tóm tắt (Scorecard) cho từng Leader: Hiển thị ngay dưới biểu đồ gồm Điểm Hiệu Quả TB (%), số máy thiếu PM, số lượt trễ hạn, số case Chưa Action, số case Quá hạn Due và số case đã Closed.
+
+Cách cập nhật
+Mở file index_v9.html, điền lại link API_URL (/exec của bạn) ở đầu thẻ <script>.
+
+Dán đè lên index.html trên GitHub → Commit changes → chờ 30 giây rồi bấm Ctrl + Shift + R (hoặc tải lại trên điện thoại).
+
+Ở chart Techinician:
+
+- Hãy thể hiện đầy đủ tên các Techinician tham gia, (bỏ tên Leon Tiến),
+
+- Ngoài ra đổi mà sắc của loại PM (Daily, Weekly và Quarterly để dễ nhận dạng và phân biệt và cho nổi bật lên (trừ màu đỏ - vì màu đỏ là màu lỗi.
+
+- Thêm con số vào thanh biểu đồ để người nhìn có thể nhìn thấy số liệu cụ thể.
+
+Ở chart Leader:
+
+- Thay đổi màu sắc giữa 2 Leader cho nổi bật
+
+- Thêm số % từng lên trên cùng của cột
+
+File index_v10.html đã được cập nhật đầy đủ cho cả 2 biểu đồ (không cần sửa Mã.gs):
+
+Biểu tượng HTML
+index_v10
+ HTML 
+Các điểm đã chỉnh sửa
+1. Biểu đồ Technician PM (chartTechPm):
+
+Hiển thị đầy đủ 100% tên Technician: Tắt autoSkip trên trục Y và tự động co giãn chiều cao khung biểu đồ theo số lượng nhân viên (30px/người) để không còn bị ẩn tên xen kẽ.
+
+Loại bỏ Leon Tiến: Lọc bỏ hoàn toàn tên Leon Tiến / Leon Tien khỏi danh sách xếp hạng Technician.
+
+Màu sắc nổi bật, dễ phân biệt (không dùng màu đỏ):
+
+Daily: Xanh dương tươi (#0284c7)
+
+Weekly: Vàng cam (#f59e0b)
+
+Quarterly: Xanh lá ngọc (#10b981)
+
+Hiển thị số liệu trực tiếp trên thanh: Vẽ số lượng từng loại PM (Daily / Weekly / Quarterly) ngay trong lòng mỗi đoạn màu và in đậm tổng số lượt PM ở cuối mỗi thanh ngang.
+
+2. Biểu đồ Hiệu Quả Quản Lý Team của Leader (chartLeaderKpi):
+
+Đổi màu sắc tương phản cao giữa 2 Leader: Cam đậm (#f97316) cho Leader Ca Ngày và Xanh dương đậm (#2563eb) cho Leader Ca Đêm.
+
+Hiển thị số % trên đỉnh mỗi cột: Tự động in đậm giá trị % (VD: 100%, 99%, 20%...) ngay phía trên đỉnh từng cột cùng màu với cột đó.
+
+Cách cập nhật
+Mở file index_v10.html, điền lại link API_URL (/exec của bạn) ở đầu thẻ <script>.
+
+Dán đè lên index.html trên GitHub → Commit changes → chờ 30 giây rồi bấm Ctrl + Shift + R (hoặc tải lại trên điện thoại).
+
+Chỉnh lại chỗ Leon và Harvey nâng lên trên và kéo cột cao lên trên (phần không gian trống)
+
+Nguyên nhân ở bản v10 là do thẻ biểu đồ Leader bị kéo giãn chiều cao theo biểu đồ Technician bên cạnh nhưng khung <canvas id="chartLeaderKpi"> lại cố định ở h-60 (240px) kèm justify-between, làm trống khoảng phía trên và đẩy phần chú thích (Harvey Minh / Leon Tiến) xuống đè thẳng lên số 100% của cột.   
+image_55d6cc.png
+
+File index_v11.html đã được chỉnh lại gọn gàng (không cần sửa Mã.gs):
+
+Biểu tượng HTML
+index_v11
+ HTML 
+Các điểm đã chỉnh trong index_v11.html
+Đưa chú thích Harvey Minh và Leon Tiến hẳn lên trên cùng: Chuyển từ legend mặc định của Chart.js sang thanh chú thích HTML riêng nằm sát dưới đường kẻ tiêu đề (vẫn bấm vào tên để ẩn/hiện từng cột như trước), tách biệt khỏi nhãn % trên đỉnh cột.
+
+Kéo cao cột biểu đồ lấp đầy khoảng trống: Bỏ justify-between và đổi khung biểu đồ từ h-60 sang flex-1 min-h-[300px] để các cột tự giãn cao lấp kín toàn bộ khoảng trống giữa thanh chú thích và 2 thẻ điểm phía dưới (tự khớp chiều cao với biểu đồ Technician bên cạnh).
+
+Tăng khoảng đệm phía trên đỉnh cột: Đặt layout.padding.top: 26 trực tiếp trên vùng vẽ cột (legend: { display: false }), giúp số 100% (12px đậm, căn giữa cách đỉnh cột 6px) hiển thị thoáng và rõ.
+
+Cách cập nhật
+Mở index_v11.html, điền lại đường link API_URL (/exec của bạn) ở đầu thẻ <script>.
+
+Dán đè lên index.html trên GitHub → Commit changes → chờ khoảng 30 giây rồi bấm Ctrl + Shift + R (hoặc tải lại trên điện thoại).
+
+Tôi muốn phát triển thê, chức năng thiết bị đang được sử dụng ở đâu và ia đang sử dụng.
+
+Tức là thiết bị lưu trữ trong phong IPQC, tuy nhiên trong quá trình làm việc nhân viên sẽ lấy ra sử dụng ngoài chuyền -> nên lúc thực hiện PM or kiểm soát thiết bị trong ca sẽ phải đi kiểm tra và liên hệ nhân viên xem ai là người đang giữ, nên hãy phát triển chức năng này. Đảm bảo khi lấy thiết bị khỏi phòng IPQC, nhân viên sẽ phải khai báo tên sử dụng và sử dụng ở đâu, sau đó sẽ có chức năng trả về phòng
+
+Bạn đã dừng câu trả lời này
+Tôi muốn phát triển thê, chức năng thiết bị đang được sử dụng ở đâu và ia đang sử dụng.
+
+Tức là thiết bị lưu trữ trong phong IPQC, tuy nhiên trong quá trình làm việc nhân viên sẽ lấy ra sử dụng ngoài chuyền -> nên lúc thực hiện PM or kiểm soát thiết bị trong ca sẽ phải đi kiểm tra và liên hệ nhân viên xem ai là người đang giữ, nên hãy phát triển chức năng này. Đảm bảo khi lấy thiết bị khỏi phòng IPQC, nhân viên sẽ phải khai báo tên sử dụng và sử dụng ở đâu, sau đó sẽ có chức năng trả về phòng
+
+Hai file cập nhật tích hợp chức năng Theo dõi vị trí, người đang giữ thiết bị ngoài chuyền & Trả về phòng IPQC đã sẵn sàng:
+
+Backend (Ma_gs_v9.js — dán vào Mã.gs):
+
+Biểu tượng JS
+Ma_gs_v9
+const SHAREPOINT_WEBHOOK_URL = "DÁN_HTTP_URL_POWER_AUTOMATE_VÀO_ĐÂY";
+const SN_TECHS_SHEET_ID = "DÁN_ID_FILE_GOOGLE_SHEET_SN_VÀO_ĐÂY";
+
+const EMAIL_TO = "TTIVNFCIPQC@ttigroup.com.vn, NhatMinh.Le@ttigroup.com.vn";
+const EMAIL_CC = "MinhTien.Hoang@ttigroup.com.vn, ThiHanh.Vo01@ttigroup.com.vn";
+
+// NGÀY & CA CHỐT BẮT ĐẦU CHẠY APP (TỪ CA ĐÊM NGÀY 07/12/2026)
+const APP_START_DATE = "2026-12-07";
+const APP_START_SHIFT = "Night";
+
+const ACCOUNTS = {
+  "Leon Tien": { pass: "tienhm01", role: "master", displayName: "Leon Tiến" },
+  "IPQCFC":    { pass: "onlyipqc01", role: "user", displayName: "IPQC FC" }
+};
+
+function setupPmEmailTriggers() {
+  ScriptApp.getProjectTriggers().forEach(t => {
+    const fn = t.getHandlerFunction();
+    if (fn === "checkDailyPmAndSendEmail" || fn === "checkWeeklyPmAndSendEmail" || fn === "checkQuarterlyPmAndSendEmail") {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+  ScriptApp.newTrigger("checkDailyPmAndSendEmail").timeBased().everyDays(1).atHour(7).nearMinute(5).create();
+  ScriptApp.newTrigger("checkDailyPmAndSendEmail").timeBased().everyDays(1).atHour(19).nearMinute(5).create();
+  ScriptApp.newTrigger("checkWeeklyPmAndSendEmail").timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(7).nearMinute(10).create();
+  ScriptApp.newTrigger("checkQuarterlyPmAndSendEmail").timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(7).nearMinute(15).create();
+}
+
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "dashboard";
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const now = new Date();
+    const vnNow = new Date(now.getTime() + 7 * 3600 * 1000);
+    const shiftInfo = getCurrentShiftWindow(now);
+    const weekWindow = getCurrentWeekWindow(now);
+    const todayStr = vnNow.toISOString().split("T")[0];
+    const nowYear = vnNow.getUTCFullYear();
+    const nowMonth = vnNow.getUTCMonth() + 1;
+
+    // API TẢI ẢNH THEO YÊU CẦU (LAZY LOAD) ĐỂ DASHBOARD SIÊU NHẸ & NHANH
+    if (action === "get_pm_photo") {
+      const rowNum = Number(e.parameter.row || 0);
+      const pmSheet = ss.getSheetByName("PM_Records");
+      if (!pmSheet || rowNum < 2 || rowNum > pmSheet.getLastRow()) return jsonOut({ success: false, images: [] });
+      const raw = pmSheet.getRange(rowNum, 10).getValue();
+      return jsonOut({ success: true, images: parseImageList(raw) });
+    }
+
+    if (action === "get_eq_photos") {
+      const code = String(e.parameter.code || "").trim().toLowerCase();
+      const source = String(e.parameter.source || "master").trim();
+      const sheetName = source === "pending" ? "Pending_Equipment" : "Master_Equipment";
+      const sheet = ss.getSheetByName(sheetName);
+      if (!sheet) return jsonOut({ success: false, eqImages: [], accessories: [] });
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0] || "").trim().toLowerCase() === code) {
+          const eqImages = parseImageList(rows[i][15]);
+          let accessories = [];
+          if (rows[i][16]) {
+            const p = safeJsonParse(rows[i][16], []);
+            accessories = Array.isArray(p) ? p : [{ name: rows[i][14] || "PK 1", images: [rows[i][16]] }];
+          }
+          return jsonOut({ success: true, eqImages: eqImages, accessories: accessories });
+        }
+      }
+      return jsonOut({ success: false, eqImages: [], accessories: [] });
+    }
+
+    if (action === "dashboard") {
+      const eqData = sheetToObjects(ss.getSheetByName("Master_Equipment"));
+      const pendingData = sheetToObjects(ss.getSheetByName("Pending_Equipment"));
+      const pmData = sheetToObjects(ss.getSheetByName("PM_Records"));
+      const loanData = sheetToObjects(ss.getSheetByName("Loan_Records"));
+      const usageData = sheetToObjects(ss.getSheetByName("Usage_Logs"));
+      const tplData = sheetToObjects(ss.getSheetByName("PM_Templates"));
+      const settings = getPmSettings(ss);
+      const offShifts = parseOffShifts(settings.off_shifts);
+      const isCurrentShiftOff = isShiftOff(offShifts, shiftInfo.shiftDateStr, shiftInfo.shift);
+      const activeLoans = loanData.filter(l => String(l.Return_Status || "").trim() === "Đang mượn");
+      const activeUsages = usageData.filter(u => String(u.Status || "").trim() === "Đang sử dụng ngoài chuyền");
+
+      let totalQuarterlyEq = 0, doneQuarterlyEq = 0;
+
+      const enriched = eqData.map(eq => {
+        const code = String(eq.Equipment_Code || "").trim();
+        const freq = String(eq.PM_Freq || "");
+        const needDaily = freq.includes("Daily");
+        const needWeekly = freq.includes("Weekly");
+        const needQuarterly = freq.includes("Quarterly");
+
+        const lastDaily = pmData.slice().reverse().find(r =>
+          String(r.Equipment_Code || "").trim() === code &&
+          String(r.PM_Type || "").trim() === "Daily" &&
+          getRecordTimeMs(r) >= shiftInfo.startMs && getRecordTimeMs(r) < shiftInfo.endMs
+        ) || null;
+
+        const lastWeekly = pmData.slice().reverse().find(r =>
+          String(r.Equipment_Code || "").trim() === code &&
+          String(r.PM_Type || "").trim() === "Weekly" &&
+          getRecordTimeMs(r) >= weekWindow.startMs && getRecordTimeMs(r) < weekWindow.endMs
+        ) || null;
+
+        const qRecords = pmData.filter(r =>
+          String(r.Equipment_Code || "").trim() === code && String(r.PM_Type || "").trim() === "Quarterly"
+        );
+        const lastQuarterly = qRecords.length > 0
+          ? qRecords.reduce((best, cur) => (getRecordTimeMs(cur) >= getRecordTimeMs(best) ? cur : best))
+          : null;
+
+        let lastQuarterlyDate = "", nextQuarterlyDue = "", isQuarterlyDone = false;
+        if (lastQuarterly) {
+          lastQuarterlyDate = formatDateKey(lastQuarterly.Check_Date);
+          const lastMs = parseDateUTC(lastQuarterlyDate);
+          if (!isNaN(lastMs)) {
+            const nextMs = lastMs + 90 * 86400000;
+            nextQuarterlyDue = new Date(nextMs).toISOString().split("T")[0];
+            isQuarterlyDone = parseDateUTC(todayStr) < nextMs;
+          }
+        }
+        if (needQuarterly) { totalQuarterlyEq++; if (isQuarterlyDone) doneQuarterlyEq++; }
+
+        const loanInfo = activeLoans.find(l => String(l.Equipment_Code || "").trim().toLowerCase() === code.toLowerCase());
+        const usageInfo = activeUsages.find(u => String(u.Equipment_Code || "").trim().toLowerCase() === code.toLowerCase());
+        const calibBy = String(eq.Calib_By || "").trim();
+        let calibState = "ok";
+        if (calibBy === "None" || calibBy === "Không hiệu chuẩn") {
+          calibState = "none";
+        } else {
+          const dueYM = extractYearMonth(eq.Calib_Due);
+          if (dueYM) {
+            const monthsDiff = (dueYM.year - nowYear) * 12 + (dueYM.month - nowMonth);
+            calibState = monthsDiff <= 0 ? "due" : (monthsDiff <= 2 ? "warning" : "ok");
+          }
+        }
+
+        const eqPhotoCount = countEqGalleryPhotos(eq.Equipment_Image_URL, eq.Accessory_Image_URL);
+        const lightEq = { ...eq, Equipment_Image_URL: "", Accessory_Image_URL: "", photo_count: eqPhotoCount };
+        const stripPm = (r) => r ? { ...r, Evidence_Image_URL: "", photo_count: parseImageList(r.Evidence_Image_URL).length } : null;
+
+        return {
+          ...lightEq,
+          pending_daily: needDaily && !lastDaily && !isCurrentShiftOff,
+          pending_weekly: needWeekly && !lastWeekly,
+          pending_quarterly: needQuarterly && !isQuarterlyDone,
+          last_daily: stripPm(lastDaily), last_daily_date: lastDaily ? formatDateKey(lastDaily.Check_Date) : "",
+          last_weekly: stripPm(lastWeekly), last_weekly_date: lastWeekly ? formatDateKey(lastWeekly.Check_Date) : "",
+          last_quarterly: stripPm(lastQuarterly), last_quarterly_date: lastQuarterlyDate, next_quarterly_due: nextQuarterlyDue,
+          is_loaned: Boolean(loanInfo), loan_info: loanInfo || null,
+          is_in_use: Boolean(usageInfo) && !Boolean(loanInfo), usage_info: (!loanInfo && usageInfo) ? usageInfo : null,
+          calib_state: calibState
+        };
+      });
+
+      const lightPending = pendingData.map(p => ({
+        ...p,
+        photo_count: countEqGalleryPhotos(p.Equipment_Image_URL, p.Accessory_Image_URL),
+        Equipment_Image_URL: "",
+        Accessory_Image_URL: ""
+      }));
+
+      const lightHistory = pmData.slice().reverse().map(r => ({
+        ...r,
+        photo_count: parseImageList(r.Evidence_Image_URL).length,
+        Evidence_Image_URL: ""
+      }));
+
+      return jsonOut({
+        meta: {
+          today: todayStr,
+          shiftDate: shiftInfo.shiftDateStr,
+          appStartDate: APP_START_DATE,
+          appStartShift: APP_START_SHIFT,
+          currentShift: shiftInfo.shift,
+          isCurrentShiftOff: isCurrentShiftOff,
+          weekRange: `${weekWindow.startStr} → ${weekWindow.endStr}`,
+          allQuarterlyDone: totalQuarterlyEq > 0 && doneQuarterlyEq === totalQuarterlyEq
+        },
+        pmSettings: { ...settings, off_shifts_list: offShifts }, techs: getTechListFromSnSheet(),
+        equipments: enriched, templates: tplData,
+        pendingEquipments: lightPending,
+        loans: loanData.slice().reverse().slice(0, 150),
+        usageLogs: usageData.slice().reverse().slice(0, 300),
+        history: lightHistory
+      });
+    }
+    // 4. QUẢN LÝ VỊ TRÍ & LẤY THIẾT BỊ RA CHUYỀN / TRẢ VỀ PHÒNG IPQC
+    if (payload.action === "CHECKOUT_EQUIPMENT") {
+      const userName = String(payload.user_name || "").trim();
+      const location = String(payload.location || "").trim();
+      if (!eqCode || eqCode === "UNKNOWN") return jsonOut({ success: false, message: "Vui lòng chọn thiết bị!" });
+      if (!userName) return jsonOut({ success: false, message: "Vui lòng chọn tên nhân viên sử dụng!" });
+      if (!location) return jsonOut({ success: false, message: "Vui lòng nhập vị trí / chuyền sử dụng!" });
+
+      // Kiểm tra xem thiết bị có đang cho bộ phận khác mượn không
+      const loanSheetChk = ss.getSheetByName("Loan_Records");
+      if (loanSheetChk) {
+        const activeL = sheetToObjects(loanSheetChk).find(l =>
+          String(l.Equipment_Code || "").trim().toLowerCase() === eqCode.toLowerCase() &&
+          String(l.Return_Status || "").trim() === "Đang mượn"
+        );
+        if (activeL) {
+          return jsonOut({ success: false, message: `Thiết bị ${eqCode} đang được ${activeL.Borrower_Name} (${activeL.Borrower_Dept}) mượn! Không thể lấy ra chuyền.` });
+        }
+      }
+
+      const usageSheet = getOrCreateUsageSheet(ss);
+      const existingActive = sheetToObjects(usageSheet).find(u =>
+        String(u.Equipment_Code || "").trim().toLowerCase() === eqCode.toLowerCase() &&
+        String(u.Status || "").trim() === "Đang sử dụng ngoài chuyền"
+      );
+      if (existingActive) {
+        return jsonOut({
+          success: false,
+          message: `Thiết bị ${eqCode} hiện đang được ${existingActive.User_Name} sử dụng tại ${existingActive.Location}! Vui lòng bấm Trả về phòng hoặc Đổi vị trí.`
+        });
+      }
+
+      const usageId = "USE-" + Date.now();
+      usageSheet.appendRow([
+        usageId, eqCode, eqName, userName, location,
+        todayStr, currentShift, "'" + timeStr,
+        "Đang sử dụng ngoài chuyền", "", "", "", "",
+        String(payload.note || "").trim()
+      ]);
+      return jsonOut({ success: true, usage_id: usageId });
+    }
+
+    if (payload.action === "RETURN_TO_ROOM") {
+      const usageSheet = getOrCreateUsageSheet(ss);
+      const rows = usageSheet.getDataRange().getValues();
+      const targetId = String(payload.usage_id || "").trim();
+      const returnedBy = String(payload.returned_by || "").trim();
+      const returnNote = String(payload.return_note || "").trim();
+      let found = false;
+
+      for (let i = 1; i < rows.length; i++) {
+        const matchById = targetId && String(rows[i][0] || "").trim() === targetId;
+        const matchByCode = !targetId && String(rows[i][1] || "").trim().toLowerCase() === eqCode.toLowerCase() && String(rows[i][8] || "").trim() === "Đang sử dụng ngoài chuyền";
+        if (matchById || matchByCode) {
+          const oldNote = String(rows[i][13] || "").trim();
+          const finalNote = returnNote ? (oldNote ? (oldNote + " | Trả: " + returnNote) : ("Trả: " + returnNote)) : oldNote;
+          usageSheet.getRange(i + 1, 9, 1, 6).setValues([[
+            "Đã trả về phòng IPQC", todayStr, currentShift, "'" + timeStr, returnedBy, finalNote
+          ]]);
+          found = true;
+          break;
+        }
+      }
+      if (!found) return jsonOut({ success: false, message: "Không tìm thấy phiếu sử dụng đang hoạt động!" });
+      return jsonOut({ success: true });
+    }
+
+    if (payload.action === "TRANSFER_EQUIPMENT") {
+      const newUser = String(payload.user_name || "").trim();
+      const newLocation = String(payload.location || "").trim();
+      if (!newUser || !newLocation) return jsonOut({ success: false, message: "Vui lòng nhập đủ tên người giữ mới và vị trí mới!" });
+
+      const usageSheet = getOrCreateUsageSheet(ss);
+      const rows = usageSheet.getDataRange().getValues();
+      const targetId = String(payload.usage_id || "").trim();
+      let resolvedName = eqName;
+
+      for (let i = 1; i < rows.length; i++) {
+        const matchById = targetId && String(rows[i][0] || "").trim() === targetId;
+        const matchByCode = !targetId && String(rows[i][1] || "").trim().toLowerCase() === eqCode.toLowerCase() && String(rows[i][8] || "").trim() === "Đang sử dụng ngoài chuyền";
+        if (matchById || matchByCode) {
+          if (!resolvedName || resolvedName === "Equipment") resolvedName = String(rows[i][2] || "");
+          const oldNote = String(rows[i][13] || "").trim();
+          const transNote = `Chuyển sang ${newLocation} (${newUser})`;
+          const finalNote = oldNote ? (oldNote + " | " + transNote) : transNote;
+          usageSheet.getRange(i + 1, 9, 1, 6).setValues([[
+            "Đã chuyển vị trí", todayStr, currentShift, "'" + timeStr, String(payload.operator || newUser), finalNote
+          ]]);
+          break;
+        }
+      }
+
+      const newUsageId = "USE-" + Date.now();
+      usageSheet.appendRow([
+        newUsageId, eqCode, resolvedName, newUser, newLocation,
+        todayStr, currentShift, "'" + timeStr,
+        "Đang sử dụng ngoài chuyền", "", "", "", "",
+        String(payload.note || "").trim()
+      ]);
+      return jsonOut({ success: true, usage_id: newUsageId });
+    }
+
+    if (payload.action === "UPDATE_USAGE_LOG") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const usageSheet = ss.getSheetByName("Usage_Logs");
+      if (usageSheet) {
+        const rows = usageSheet.getDataRange().getValues();
+        const targetId = String(payload.usage_id || "").trim();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0] || "").trim() === targetId) {
+            usageSheet.getRange(i + 1, 4, 1, 6).setValues([[
+              String(payload.user_name || rows[i][3]).trim(),
+              String(payload.location || rows[i][4]).trim(),
+              payload.checkout_date || rows[i][5],
+              payload.checkout_shift || rows[i][6],
+              "'" + (payload.checkout_time || rows[i][7] || ""),
+              payload.status || rows[i][8]
+            ]]);
+            usageSheet.getRange(i + 1, 14).setValue(String(payload.note || "").trim());
+            return jsonOut({ success: true });
+          }
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy bản ghi vị trí!" });
+    }
+
+    if (payload.action === "DELETE_USAGE_LOG") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const usageSheet = ss.getSheetByName("Usage_Logs");
+      if (usageSheet) {
+        const rows = usageSheet.getDataRange().getValues();
+        const targetId = String(payload.usage_id || "").trim();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0] || "").trim() === targetId) {
+            usageSheet.deleteRow(i + 1);
+            return jsonOut({ success: true });
+          }
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy bản ghi cần xóa!" });
+    }
+
+    return jsonOut({ success: false, message: "Unknown action" });
+  } catch (err) {
+    return jsonOut({ success: false, error: err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const now = new Date();
+    const vnNow = new Date(now.getTime() + 7 * 3600 * 1000);
+    const shiftInfo = getCurrentShiftWindow(now);
+    const currentShift = shiftInfo.shift;
+    const todayStr = vnNow.toISOString().split("T")[0];
+    const timeStr = vnNow.toISOString().split("T")[1].substring(0, 5);
+
+    if (payload.action === "LOGIN") {
+      const u = String(payload.username || "").trim(), p = String(payload.password || "").trim();
+      const acc = ACCOUNTS[u];
+      if (!acc || acc.pass !== p) return jsonOut({ success: false, message: "Sai tên đăng nhập hoặc mật khẩu!" });
+      return jsonOut({ success: true, username: u, role: acc.role, displayName: acc.displayName, techs: getTechListFromSnSheet() });
+    }
+
+    if (payload.action === "SAVE_PM_SETTINGS") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const curSettings = getPmSettings(ss);
+      const offList = Array.isArray(payload.off_shifts_list) ? payload.off_shifts_list : parseOffShifts(curSettings.off_shifts);
+      savePmSettings(ss, {
+        day_leader: payload.day_leader || "",
+        night_leader: payload.night_leader || "",
+        weekly_assigned_shift: payload.weekly_assigned_shift || "Day",
+        next_weekly_assigned_shift: payload.next_weekly_assigned_shift || "",
+        quarterly_leader: payload.quarterly_leader || "",
+        quarterly_assigned_shift: payload.quarterly_assigned_shift || "Day",
+        quarterly_start_date: payload.quarterly_start_date || "",
+        off_shifts: JSON.stringify(offList),
+        updated_at: vnNow.toISOString()
+      });
+      return jsonOut({ success: true });
+    }
+
+    if (payload.action === "SAVE_OFF_SHIFTS") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Chỉ tài khoản Master mới có quyền cài đặt Ca OFF!" });
+      const curSettings = getPmSettings(ss);
+      const offList = Array.isArray(payload.off_shifts_list) ? payload.off_shifts_list : [];
+      savePmSettings(ss, {
+        ...curSettings,
+        off_shifts: JSON.stringify(offList),
+        updated_at: vnNow.toISOString()
+      });
+      return jsonOut({ success: true });
+    }
+
+    const eqCode = String(payload.equipment_code || "UNKNOWN").trim();
+    const eqName = String(payload.equipment_name || "Equipment").trim();
+    const modelFolder = sanitizeName(`${eqCode} - ${eqName}`);
+
+    if (payload.action === "ADD_EQUIPMENT") {
+      const eqImages = Array.isArray(payload.eq_images) ? payload.eq_images : (payload.eq_image_base64 ? [payload.eq_image_base64] : []);
+      const accList = Array.isArray(payload.accessories_list) ? payload.accessories_list : (payload.acc_image_base64 ? [{ name: payload.accessories || "Phụ kiện 1", images: [payload.acc_image_base64] }] : []);
+      const accSummary = accList.length > 0 ? accList.map((a, idx) => `${idx + 1}. ${a.name || "PK"}`).join("; ") : (payload.accessories || "");
+      const eqImgJson = JSON.stringify(eqImages);
+      const accListJson = JSON.stringify(accList);
+      if (eqImgJson.length > 49500 || accListJson.length > 49500) {
+        return jsonOut({ success: false, error: "Tổng dung lượng ảnh vượt giới hạn 50.000 ký tự/ô của Google Sheet." });
+      }
+
+      const isNoCalib = payload.calib_by === "None";
+      const calibFreq = isNoCalib ? "" : (payload.calib_freq || "Yearly");
+      const calibDate = isNoCalib ? "" : normalizeMonthToDate(payload.calib_date);
+      const calibDue  = isNoCalib ? "" : normalizeMonthToDate(payload.calib_due_date);
+
+      if (payload.role !== "master") {
+        let pendingSheet = ss.getSheetByName("Pending_Equipment");
+        if (!pendingSheet) {
+          pendingSheet = ss.insertSheet("Pending_Equipment");
+          pendingSheet.appendRow(["Equipment_Code","Asset_No","Equipment_Name","Owner_Dept","Date_Begin","Used_Place","Registrator","PM_Freq","Calib_Freq","Calib_Date","Calib_Due","Calib_By","Status","Receiver","Accessories","Equipment_Image_URL","Accessory_Image_URL","Submitted_By","Submitted_At","Note","PM_Templates_JSON","WI_URL"]);
+        }
+        pendingSheet.appendRow([
+          eqCode, payload.asset_no || "N/A", eqName, payload.owner_dept || "IPQC",
+          payload.date_begin || todayStr, payload.used_place || "IPQC", payload.registrator || "",
+          payload.pm_freq || "Daily/Weekly", calibFreq, calibDate, calibDue, payload.calib_by || "E",
+          "Pending", payload.receiver || "", accSummary, eqImgJson, accListJson,
+          payload.submitted_by || "", vnNow.toISOString(), payload.note || "",
+          JSON.stringify(payload.pm_templates || {}), payload.wi_url || ""
+        ]);
+        return jsonOut({ success: true, pending: true });
+      }
+
+      insertToMasterAndSync(ss, { ...payload, calib_freq: calibFreq, calib_date: calibDate, calib_due_date: calibDue, eq_images: eqImages, accessories_list: accList, accessories: accSummary }, todayStr, currentShift, modelFolder);
+      if (hasPmTemplateItems(payload.pm_templates)) savePmTemplates(ss, eqCode, payload.pm_templates, eqCode);
+      return jsonOut({ success: true, pending: false });
+    }
+
+    if (payload.action === "APPROVE_PENDING") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const pendingSheet = ss.getSheetByName("Pending_Equipment");
+      if (!pendingSheet) return jsonOut({ success: false, message: "Không thấy tab Pending_Equipment" });
+      const rows = pendingSheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]).trim() === eqCode) {
+          const itemPayload = {
+            equipment_code: rows[i][0], asset_no: rows[i][1], equipment_name: rows[i][2], owner_dept: rows[i][3],
+            date_begin: formatDateKey(rows[i][4]), used_place: rows[i][5], registrator: rows[i][6], pm_freq: rows[i][7],
+            calib_freq: rows[i][8], calib_date: formatDateKey(rows[i][9]), calib_due_date: formatDateKey(rows[i][10]),
+            calib_by: rows[i][11], receiver: rows[i][13], accessories: rows[i][14],
+            eq_image_base64: rows[i][15], acc_image_base64: rows[i][16], note: rows[i][19] || "",
+            wi_url: rows[i][21] || ""
+          };
+          const pmTemplatesObj = safeJsonParse(rows[i][20], null);
+          insertToMasterAndSync(ss, itemPayload, todayStr, currentShift, sanitizeName(`${itemPayload.equipment_code} - ${itemPayload.equipment_name}`));
+          if (hasPmTemplateItems(pmTemplatesObj)) savePmTemplates(ss, eqCode, pmTemplatesObj, eqCode);
+          pendingSheet.deleteRow(i + 1);
+          return jsonOut({ success: true });
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy thiết bị chờ duyệt!" });
+    }
+
+    if (payload.action === "REJECT_PENDING") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const pendingSheet = ss.getSheetByName("Pending_Equipment");
+      if (pendingSheet) {
+        const rows = pendingSheet.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0]).trim() === eqCode) { pendingSheet.deleteRow(i + 1); break; }
+        }
+      }
+      return jsonOut({ success: true });
+    }
+
+    if (payload.action === "UPDATE_EQUIPMENT") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const eqSheet = ss.getSheetByName("Master_Equipment");
+      const rows = eqSheet.getDataRange().getValues();
+      const targetCode = String(payload.original_code || eqCode).trim();
+      const isNoCalib = payload.calib_by === "None";
+
+      const hasNewMedia = Array.isArray(payload.eq_images) && Array.isArray(payload.accessories_list);
+      const accSummary = hasNewMedia
+        ? (payload.accessories_list.length > 0 ? payload.accessories_list.map((a, idx) => `${idx + 1}. ${a.name || "PK"}`).join("; ") : "")
+        : (payload.accessories || "");
+
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]).trim().toLowerCase() === targetCode.toLowerCase()) {
+          eqSheet.getRange(i + 1, 1, 1, 15).setValues([[
+            eqCode, payload.asset_no || "N/A", eqName, payload.owner_dept || "IPQC",
+            payload.date_begin || rows[i][4], payload.used_place || "IPQC", payload.registrator || "",
+            payload.pm_freq || "Daily/Weekly", isNoCalib ? "" : (payload.calib_freq || "Yearly"),
+            isNoCalib ? "" : normalizeMonthToDate(payload.calib_date), isNoCalib ? "" : normalizeMonthToDate(payload.calib_due_date),
+            payload.calib_by || "E", payload.status || "Pass", payload.receiver || "", accSummary
+          ]]);
+          eqSheet.getRange(i + 1, 18).setValue(payload.note || "");
+          eqSheet.getRange(i + 1, 19).setValue(payload.wi_url || "");
+
+          if (payload.pm_templates) savePmTemplates(ss, eqCode, payload.pm_templates, targetCode);
+
+          if (payload.media_changed && hasNewMedia) {
+            const eqImgJson = JSON.stringify(payload.eq_images);
+            const accListJson = JSON.stringify(payload.accessories_list);
+            if (eqImgJson.length > 49500 || accListJson.length > 49500) {
+              return jsonOut({ success: false, error: "Đã lưu thông tin & PM, nhưng tổng dung lượng ảnh vượt giới hạn 50.000 ký tự/ô." });
+            }
+            eqSheet.getRange(i + 1, 16, 1, 2).setValues([[eqImgJson, accListJson]]);
+
+            const baseUpdateSync = { target_sheet: "IPQC Equipment List", add_excel_row: false, check_date: todayStr, shift: currentShift, equipment_code: eqCode, equipment_name: eqName };
+            payload.eq_images.forEach((imgB64, idx) => {
+              if (!imgB64) return;
+              pushToSharePoint({ ...baseUpdateSync, action: "UPDATE_EQUIPMENT_EQ_PHOTO", folder_path: `Master equipment/${modelFolder}/Equipment`, file_name: `${eqCode}_Equipment_${idx + 1}_${todayStr}.jpg`, image_base64: imgB64 });
+            });
+            payload.accessories_list.forEach((acc, aIdx) => {
+              (acc.images || []).forEach((imgB64, iIdx) => {
+                if (!imgB64) return;
+                pushToSharePoint({ ...baseUpdateSync, action: "UPDATE_EQUIPMENT_ACC_PHOTO", folder_path: `Master equipment/${modelFolder}/Accessory`, file_name: `${eqCode}_PK${aIdx + 1}_${sanitizeName(acc.name || "Accessory")}_${iIdx + 1}_${todayStr}.jpg`, image_base64: imgB64 });
+              });
+            });
+          }
+          return jsonOut({ success: true });
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy mã thiết bị cần sửa!" });
+    }
+
+    if (payload.action === "DELETE_EQUIPMENT") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const eqSheet = ss.getSheetByName("Master_Equipment");
+      const rows = eqSheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]).trim().toLowerCase() === eqCode.toLowerCase()) {
+          eqSheet.deleteRow(i + 1);
+          savePmTemplates(ss, eqCode, {}, eqCode);
+          return jsonOut({ success: true });
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy mã thiết bị cần xóa!" });
+    }
+
+    // 2. THỰC HIỆN PM (CÓ CHẶN TRÙNG + LỰA CHỌN THIẾT BỊ ĐANG CHO MƯỢN)
+    if (payload.action === "SUBMIT_PM") {
+      const pmMode = String(payload.pm_mode || "On-time").trim();
+      const targetDate = (pmMode === "On-time" || !payload.pm_date) ? shiftInfo.shiftDateStr : String(payload.pm_date).trim();
+      const targetShift = (pmMode === "On-time" || !payload.pm_shift) ? shiftInfo.shift : String(payload.pm_shift).trim();
+      let lateReason = String(payload.late_reason || "").trim();
+      const isOnLoanSkip = Boolean(payload.is_on_loan_skip);
+
+      // Xác thực phía Server nếu tích chọn "Thiết bị đang cho mượn"
+      let activeLoanRecord = null;
+      if (isOnLoanSkip) {
+        const loanSheet = ss.getSheetByName("Loan_Records");
+        const loanRows = sheetToObjects(loanSheet);
+        activeLoanRecord = loanRows.find(l =>
+          String(l.Equipment_Code || "").trim().toLowerCase() === eqCode.toLowerCase() &&
+          String(l.Return_Status || "").trim() === "Đang mượn"
+        );
+        if (!activeLoanRecord) {
+          return jsonOut({
+            success: false,
+            message: `Thiết bị ${eqCode} hiện KHÔNG có phiếu "Đang mượn" trên hệ thống! Không thể chọn bỏ qua PM.`
+          });
+        }
+      }
+
+      const targetMs = getRecordTimeMs({ Check_Date: targetDate, Shift: targetShift });
+      let pmStatus = "Đúng hạn";
+      if (isOnLoanSkip) {
+        pmStatus = "Đang cho mượn (Bỏ qua PM)";
+        const loanDesc = `Đang cho mượn: ${activeLoanRecord.Borrower_Name || ""} (${activeLoanRecord.Borrower_Dept || ""})`;
+        lateReason = lateReason ? `${loanDesc} | ${lateReason}` : loanDesc;
+      } else if (pmMode === "Re-PM") {
+        pmStatus = "Làm lại (Re-PM)";
+      } else if (pmMode === "Late" || targetMs < shiftInfo.startMs) {
+        const diffDays = Math.max(0, Math.round((shiftInfo.startMs - targetMs) / 86400000));
+        pmStatus = diffDays > 0 ? `Trễ hạn (Bù - trễ ${diffDays} ngày)` : "Trễ hạn (Bù - ca trước)";
+      }
+
+      const settings = getPmSettings(ss);
+      const shiftLeader = (targetShift === "Night") ? (settings.night_leader || "") : (settings.day_leader || "");
+      const finalResult = isOnLoanSkip ? "On Loan" : (payload.final_result || "Pass");
+      const isFail = !isOnLoanSkip && finalResult === "Fail";
+      const pmSheet = ss.getSheetByName("PM_Records");
+
+      if (pmSheet) {
+        // Chặn ghi trùng nếu không phải chế độ Làm lại (Re-PM)
+        if (pmMode !== "Re-PM") {
+          const existing = sheetToObjects(pmSheet);
+          const isDup = existing.some(r =>
+            formatDateKey(r.Check_Date) === targetDate &&
+            String(r.Shift || "").trim() === targetShift &&
+            String(r.Equipment_Code || "").trim().toLowerCase() === eqCode.toLowerCase() &&
+            String(r.PM_Type || "").trim().toLowerCase() === String(payload.pm_type || "Daily").trim().toLowerCase()
+          );
+          if (isDup) {
+            return jsonOut({
+              success: false,
+              message: `Thiết bị ${eqCode} đã được ghi nhận PM ${payload.pm_type || "Daily"} trong ca ${targetShift} ngày ${targetDate} rồi! Nếu muốn làm lại, hãy chọn chế độ "Làm lại (Re-PM)".`
+            });
+          }
+        }
+
+        const pmImages = Array.isArray(payload.images) ? payload.images.filter(Boolean) : (payload.image_base64 ? [payload.image_base64] : []);
+        let storedImgVal = "";
+        if (pmImages.length === 1) {
+          storedImgVal = pmImages[0];
+        } else if (pmImages.length > 1) {
+          // Giữ dung lượng ô dưới 49.500 ký tự của Google Sheet
+          const fitImgs = [];
+          for (let k = 0; k < pmImages.length; k++) {
+            const candidate = JSON.stringify(fitImgs.concat([pmImages[k]]));
+            if (candidate.length <= 49500) fitImgs.push(pmImages[k]);
+          }
+          storedImgVal = JSON.stringify(fitImgs);
+        }
+
+        pmSheet.appendRow([
+          now.toISOString(), targetDate, targetShift, eqCode, payload.pm_type || "Daily",
+          finalResult, isOnLoanSkip ? "" : (payload.fail_reason || ""), isOnLoanSkip ? "" : (payload.corrective_action || ""),
+          payload.performed_by || "", storedImgVal, JSON.stringify(isOnLoanSkip ? [] : (payload.checklist || [])),
+          pmStatus, lateReason, "", isFail ? "Pending" : "", "", shiftLeader
+        ]);
+
+        const eqSheet = ss.getSheetByName("Master_Equipment");
+        if (isFail) {
+          if (eqSheet) updateEquipmentStatus(eqSheet, eqCode, "Fail");
+          pushToSharePoint({
+            target_sheet: "Issue list", action: "PM_FAIL_ISSUE", folder_path: `PM Records/${modelFolder}/${targetDate}`,
+            file_name: `${targetDate}_${targetShift}_${eqCode}_FAIL.jpg`, image_base64: pmImages[0] || "",
+            check_date: targetDate, shift: targetShift, equipment_code: eqCode, equipment_name: eqName,
+            pm_type: payload.pm_type || "", final_result: finalResult,
+            fail_reason: payload.fail_reason || "", corrective_action: payload.corrective_action || "",
+            performed_by: payload.performed_by || "", pm_status: pmStatus, late_reason: lateReason
+          });
+        } else if (!isOnLoanSkip && pmMode === "Re-PM" && eqSheet) {
+          updateEquipmentStatus(eqSheet, eqCode, "Pass");
+        }
+
+        if (pmImages.length > 0) {
+          pmImages.forEach((imgB64, idx) => {
+            pushToSharePoint({
+              target_sheet: payload.pm_type || "Daily",
+              add_excel_row: idx === 0,
+              action: "SUBMIT_PM",
+              folder_path: `PM Records/${modelFolder}/${targetDate}`,
+              file_name: `${targetDate}_${targetShift}_${eqCode}_${payload.pm_type || "PM"}_${idx + 1}${isOnLoanSkip ? "_OnLoan" : (pmMode !== "On-time" ? "_" + pmMode : "")}.jpg`,
+              image_base64: imgB64, check_date: targetDate, shift: targetShift,
+              equipment_code: eqCode, equipment_name: eqName, pm_type: payload.pm_type || "",
+              final_result: finalResult, fail_reason: isOnLoanSkip ? "" : (payload.fail_reason || ""),
+              corrective_action: isOnLoanSkip ? "" : (payload.corrective_action || ""), performed_by: payload.performed_by || "",
+              checklist_detail: JSON.stringify(isOnLoanSkip ? [] : (payload.checklist || [])),
+              pm_status: pmStatus, late_reason: lateReason
+            });
+          });
+        } else {
+          pushToSharePoint({
+            target_sheet: payload.pm_type || "Daily", add_excel_row: true, action: "SUBMIT_PM",
+            folder_path: `PM Records/${modelFolder}/${targetDate}`,
+            file_name: `${targetDate}_${targetShift}_${eqCode}_${payload.pm_type || "PM"}_OnLoan.jpg`,
+            image_base64: "", check_date: targetDate, shift: targetShift,
+            equipment_code: eqCode, equipment_name: eqName, pm_type: payload.pm_type || "",
+            final_result: finalResult, fail_reason: "", corrective_action: "", performed_by: payload.performed_by || "",
+            checklist_detail: "[]", pm_status: pmStatus, late_reason: lateReason
+          });
+        }
+      }
+      return jsonOut({ success: true });
+    }
+
+    // 2A. ACTION TỪ LEADER (LEON TIẾN / HARVEY MINH / MASTER)
+    if (payload.action === "UPDATE_LEADER_ACTION") {
+      const op = String(payload.operator || "").trim();
+      const allowed = (payload.role === "master") || op === "Leon Tiến" || op === "Harvey Minh";
+      if (!allowed) return jsonOut({ success: false, message: "Chỉ Leader (Leon Tiến / Harvey Minh) hoặc Master mới có quyền cập nhật!" });
+
+      const pmSheet = ss.getSheetByName("PM_Records");
+      const rowNum = Number(payload.row_index);
+      if (!pmSheet || !rowNum || rowNum < 2 || rowNum > pmSheet.getLastRow()) {
+        return jsonOut({ success: false, message: "Không tìm thấy dòng PM cần cập nhật!" });
+      }
+      const existingCode = String(pmSheet.getRange(rowNum, 4).getValue() || "").trim();
+      if (existingCode !== eqCode) return jsonOut({ success: false, message: "Dữ liệu đã thay đổi, vui lòng tải lại trang!" });
+
+      const issueStatus = String(payload.issue_status || "Pending").trim();
+      pmSheet.getRange(rowNum, 14, 1, 3).setValues([[
+        payload.leader_action || "",
+        issueStatus,
+        payload.issue_due_date || ""
+      ]]);
+
+      const eqSheet = ss.getSheetByName("Master_Equipment");
+      if (eqSheet) {
+        updateEquipmentStatus(eqSheet, eqCode, issueStatus === "Closed" ? "Pass" : "Fail");
+      }
+      return jsonOut({ success: true });
+    }
+
+    // 2B. ADMIN CHỈNH SỬA TOÀN BỘ NỘI DUNG BẢN GHI PM
+    if (payload.action === "UPDATE_PM_RECORD") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const pmSheet = ss.getSheetByName("PM_Records");
+      const rowNum = Number(payload.row_index);
+      if (!pmSheet || !rowNum || rowNum < 2 || rowNum > pmSheet.getLastRow()) {
+        return jsonOut({ success: false, message: "Không tìm thấy dòng PM cần sửa!" });
+      }
+      const existingCode = String(pmSheet.getRange(rowNum, 4).getValue() || "").trim();
+      if (existingCode !== eqCode) return jsonOut({ success: false, message: "Dữ liệu đã thay đổi, vui lòng tải lại trang!" });
+      const existingImg = pmSheet.getRange(rowNum, 10).getValue();
+      const newImg = payload.image_base64 ? payload.image_base64 : existingImg;
+
+      const updSettings = getPmSettings(ss);
+      const updShift = payload.shift || "Day";
+      const updLeader = payload.shift_leader || (updShift === "Night" ? (updSettings.night_leader || "") : (updSettings.day_leader || ""));
+      pmSheet.getRange(rowNum, 2, 1, 16).setValues([[
+        payload.check_date || todayStr,
+        updShift,
+        eqCode,
+        payload.pm_type || "Daily",
+        payload.final_result || "Pass",
+        payload.fail_reason || "",
+        payload.corrective_action || "",
+        payload.performed_by || "",
+        newImg,
+        JSON.stringify(payload.checklist || []),
+        payload.pm_status || "Đúng hạn",
+        payload.late_reason || "",
+        payload.leader_action || "",
+        payload.issue_status || "",
+        payload.issue_due_date || "",
+        updLeader
+      ]]);
+      return jsonOut({ success: true });
+    }
+
+    // 2C. ADMIN XÓA BẢN GHI PM
+    if (payload.action === "DELETE_PM_RECORD") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const pmSheet = ss.getSheetByName("PM_Records");
+      const rowNum = Number(payload.row_index);
+      if (!pmSheet || !rowNum || rowNum < 2 || rowNum > pmSheet.getLastRow()) {
+        return jsonOut({ success: false, message: "Không tìm thấy dòng PM cần xóa!" });
+      }
+      const existingCode = String(pmSheet.getRange(rowNum, 4).getValue() || "").trim();
+      if (existingCode !== eqCode) return jsonOut({ success: false, message: "Dữ liệu đã thay đổi, vui lòng tải lại trang!" });
+      pmSheet.deleteRow(rowNum);
+      return jsonOut({ success: true });
+    }
+
+    // 3. MƯỢN / TRẢ THIẾT BỊ
+    if (payload.action === "BORROW") {
+      const loanId = "LN-" + Date.now(), shiftCode = (currentShift === "Day") ? "D" : "N";
+      const loanSheet = ss.getSheetByName("Loan_Records");
+      if (loanSheet) {
+        loanSheet.appendRow([loanId, todayStr, shiftCode, "'" + timeStr, payload.borrower_name || "", payload.borrower_dept || "", eqCode, eqName, payload.phone_number || "", payload.confirm_note || "", payload.loan_confirmer || "", "", "", "", "", "Đang mượn", "", "", ""]);
+      }
+      // Nếu thiết bị đang khai báo sử dụng ngoài chuyền, tự động đóng trạng thái ngoài chuyền để chuyển sang Đang mượn
+      const uSheetAuto = ss.getSheetByName("Usage_Logs");
+      if (uSheetAuto) {
+        const uRows = uSheetAuto.getDataRange().getValues();
+        for (let i = 1; i < uRows.length; i++) {
+          if (String(uRows[i][1] || "").trim().toLowerCase() === eqCode.toLowerCase() && String(uRows[i][8] || "").trim() === "Đang sử dụng ngoài chuyền") {
+            const oldNote = String(uRows[i][13] || "").trim();
+            const mergedNote = oldNote ? (oldNote + " | Chuyển sang cho mượn (" + (payload.borrower_dept || "") + ")") : ("Chuyển sang cho mượn (" + (payload.borrower_dept || "") + ")");
+            uSheetAuto.getRange(i + 1, 9, 1, 6).setValues([["Đã trả về phòng IPQC", todayStr, currentShift, "'" + timeStr, payload.loan_confirmer || "", mergedNote]]);
+          }
+        }
+      }
+      pushToSharePoint({
+        target_sheet: "Loan Record", action: "BORROW", folder_path: `Loan & Return/${modelFolder}/${todayStr}`,
+        file_name: `${loanId}_Borrow_${todayStr}.jpg`, image_base64: payload.loan_photo_base64 || "", signature_base64: payload.signature_base64 || "",
+        loan_id: loanId, loan_date: todayStr, loan_shift: shiftCode, loan_time: timeStr,
+        borrower_name: payload.borrower_name || "", borrower_dept: payload.borrower_dept || "",
+        equipment_code: eqCode, equipment_name: eqName, phone_number: payload.phone_number || "",
+        loan_confirmer: payload.loan_confirmer || "", return_status: "Đang mượn"
+      });
+      return jsonOut({ success: true, loan_id: loanId });
+    }
+
+    if (payload.action === "RETURN") {
+      const shiftCode = (currentShift === "Day") ? "D" : "N";
+      const loanSheet = ss.getSheetByName("Loan_Records");
+      if (loanSheet) {
+        const rows = loanSheet.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0]).trim() === String(payload.loan_id || "").trim()) {
+            loanSheet.getRange(i + 1, 12, 1, 6).setValues([[todayStr, shiftCode, "'" + timeStr, payload.returner_name || "", payload.return_status || "Đã trả (OK)", payload.return_confirmer || ""]]);
+            break;
+          }
+        }
+      }
+      pushToSharePoint({
+        target_sheet: "Loan Record", action: "RETURN", folder_path: `Loan & Return/${modelFolder}/${todayStr}`,
+        file_name: `${payload.loan_id || "RETURN"}_Return_${todayStr}.jpg`, image_base64: payload.return_photo_base64 || "",
+        loan_id: payload.loan_id || "", equipment_code: eqCode, equipment_name: eqName, return_date: todayStr,
+        return_shift: shiftCode, return_time: timeStr, returner_name: payload.returner_name || "",
+        return_status: payload.return_status || "Đã trả (OK)", return_confirmer: payload.return_confirmer || ""
+      });
+      return jsonOut({ success: true });
+    }
+
+    // 3B. MASTER SỬA PHIẾU MƯỢN / TRẢ
+    if (payload.action === "UPDATE_LOAN_RECORD") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const loanSheet = ss.getSheetByName("Loan_Records");
+      if (loanSheet) {
+        const rows = loanSheet.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0]).trim() === String(payload.loan_id || "").trim()) {
+            loanSheet.getRange(i + 1, 2, 1, 10).setValues([[
+              payload.loan_date || rows[i][1],
+              payload.loan_shift || rows[i][2],
+              "'" + (payload.loan_time || ""),
+              payload.borrower_name || "",
+              payload.borrower_dept || "",
+              payload.equipment_code || rows[i][6],
+              payload.equipment_name || rows[i][7],
+              payload.phone_number || "",
+              rows[i][9],
+              payload.loan_confirmer || ""
+            ]]);
+            loanSheet.getRange(i + 1, 16).setValue(payload.return_status || "Đang mượn");
+            return jsonOut({ success: true });
+          }
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy phiếu mượn!" });
+    }
+
+    // 3C. MASTER XÓA PHIẾU MƯỢN / TRẢ
+    if (payload.action === "DELETE_LOAN_RECORD") {
+      if (payload.role !== "master") return jsonOut({ success: false, message: "Không có quyền Master!" });
+      const loanSheet = ss.getSheetByName("Loan_Records");
+      if (loanSheet) {
+        const rows = loanSheet.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0]).trim() === String(payload.loan_id || "").trim()) {
+            loanSheet.deleteRow(i + 1);
+            return jsonOut({ success: true });
+          }
+        }
+      }
+      return jsonOut({ success: false, message: "Không tìm thấy phiếu mượn!" });
+    }
+
+    return jsonOut({ success: false, message: "Unknown action" });
+  } catch (err) {
+    return jsonOut({ success: false, error: err.message });
+  }
+}
+
+function hasPmTemplateItems(obj) {
+  if (!obj || typeof obj !== "object") return false;
+  return ["Daily", "Weekly", "Quarterly"].some(type =>
+    Array.isArray(obj[type]) && obj[type].some(item =>
+      String(item.Check_Item || "").trim() !== "" || String(item.Standard || "").trim() !== ""
+    )
+  );
+}
+
+function savePmTemplates(ss, eqCode, pmTemplatesObj, oldCode) {
+  let sheet = ss.getSheetByName("PM_Templates") || ss.insertSheet("PM_Templates");
+  const data = sheet.getDataRange().getValues();
+  const codesToRemove = [String(eqCode).trim().toLowerCase()];
+  if (oldCode && String(oldCode).trim().toLowerCase() !== String(eqCode).trim().toLowerCase()) codesToRemove.push(String(oldCode).trim().toLowerCase());
+
+  const keptRows = [["Equipment_Code", "PM_Type", "Task_No", "Check_Item", "Standard"]];
+  for (let i = 1; i < data.length; i++) {
+    const rCode = String(data[i][0] || "").trim().toLowerCase();
+    if (rCode && codesToRemove.indexOf(rCode) === -1) keptRows.push([data[i][0] || "", data[i][1] || "", data[i][2] || "", data[i][3] || "", data[i][4] || ""]);
+  }
+  ["Daily", "Weekly", "Quarterly"].forEach(type => {
+    const list = (pmTemplatesObj && Array.isArray(pmTemplatesObj[type])) ? pmTemplatesObj[type] : [];
+    let taskIdx = 1;
+    list.forEach(item => {
+      const checkItem = String(item.Check_Item || "").trim(), standard = String(item.Standard || "").trim();
+      if (checkItem || standard) keptRows.push([String(eqCode).trim(), type, String(taskIdx++), checkItem, standard]);
+    });
+  });
+  sheet.clearContents();
+  sheet.getRange(1, 1, keptRows.length, 5).setValues(keptRows);
+}
+
+function getUnactionedFailRecords(pmData, eqData, settings, filterLeader, filterPmType, fallbackShift) {
+  const eqNameMap = {};
+  (eqData || []).forEach(eq => {
+    eqNameMap[String(eq.Equipment_Code || "").trim().toLowerCase()] = eq.Equipment_Name || "";
+  });
+
+  const targetLeaderNorm = String(filterLeader || "").trim().toLowerCase();
+  const targetTypeNorm = String(filterPmType || "").trim().toLowerCase();
+
+  return (pmData || []).map(r => {
+    const code = String(r.Equipment_Code || "").trim();
+    const sh = String(r.Shift || "").trim();
+    const savedLeader = String(r.Shift_Leader || "").trim();
+    const resolvedLeader = savedLeader || (sh === "Night" ? (settings.night_leader || "") : (settings.day_leader || ""));
+    return {
+      raw: r,
+      Check_Date: formatDateKey(r.Check_Date),
+      Shift: sh,
+      Equipment_Code: code,
+      Equipment_Name: eqNameMap[code.toLowerCase()] || "",
+      PM_Type: String(r.PM_Type || "").trim() || "-",
+      Fail_Reason: r.Fail_Reason || "-",
+      Corrective_Action: r.Corrective_Action || "-",
+      Performed_By: r.Performed_By || "-",
+      Shift_Leader: resolvedLeader || "(Chưa cài)"
+    };
+  }).filter(item => {
+    const r = item.raw;
+    if (String(r.Final_Result || "").trim() !== "Fail") return false;
+    if (String(r.Issue_Status || "").trim() === "Closed") return false;
+    if (String(r.Leader_Action || "").trim() !== "") return false;
+    // Tách riêng theo từng loại PM (Daily / Weekly / Quarterly)
+    if (targetTypeNorm && item.PM_Type.toLowerCase() !== targetTypeNorm) return false;
+    // Lọc tất cả các ngày từ trước đến nay của đúng Leader đó
+    if (targetLeaderNorm) {
+      if (item.Shift_Leader.toLowerCase() !== targetLeaderNorm) return false;
+    } else if (fallbackShift) {
+      if (item.Shift !== fallbackShift) return false;
+    }
+    return true;
+  }).sort((a, b) => String(b.Check_Date).localeCompare(String(a.Check_Date)));
+}
+
+function buildUnactionedFailTableHtml(failList, sectionTitle) {
+  if (!failList || failList.length === 0) return "";
+  const rowsHtml = failList.map((f, idx) => `
+    <tr style="background-color: ${idx % 2 === 0 ? '#fff5f5' : '#ffffff'};">
+      <td style="border: 1px solid #fecaca; padding: 7px; text-align: center; font-weight: bold;">${idx + 1}</td>
+      <td style="border: 1px solid #fecaca; padding: 7px; white-space: nowrap;">${f.Check_Date} (${f.Shift})</td>
+      <td style="border: 1px solid #fecaca; padding: 7px;">
+        <span style="color: #dc2626; font-weight: bold; white-space: nowrap;">${f.Equipment_Code}</span><br/>
+        <span style="font-size: 12px; color: #334155;">${f.Equipment_Name}</span>
+      </td>
+      <td style="border: 1px solid #fecaca; padding: 7px; text-align: center; font-weight: bold;">${f.PM_Type}</td>
+      <td style="border: 1px solid #fecaca; padding: 7px;">
+        <div><strong>Lỗi:</strong> ${f.Fail_Reason}</div>
+        <div style="font-size: 12px; color: #475569;"><strong>KTV xử lý:</strong> ${f.Corrective_Action} (${f.Performed_By})</div>
+      </td>
+      <td style="border: 1px solid #fecaca; padding: 7px; text-align: center;">
+        <span style="color: #991b1b; font-weight: bold;">${f.Shift_Leader}</span><br/>
+        <span style="display: inline-block; margin-top: 3px; padding: 2px 6px; border-radius: 999px; background-color: #dc2626; color: #ffffff; font-size: 11px; font-weight: bold;">Chưa nhập Action</span>
+      </td>
+    </tr>
+  `).join("");
+
+  return `
+    <div style="margin-top: 16px;">
+      <p style="color: #991b1b; font-weight: bold; margin-bottom: 6px;">${sectionTitle || `⚠️ Danh sách ${failList.length} thiết bị bị FAIL nhưng CHƯA có Action từ Leader:`}</p>
+      <table style="border-collapse: collapse; width: 100%; max-width: 820px; margin: 8px 0; font-size: 13px;">
+        <thead>
+          <tr style="background-color: #991b1b; color: #ffffff;">
+            <th style="border: 1px solid #991b1b; padding: 8px; width: 40px;">STT</th>
+            <th style="border: 1px solid #991b1b; padding: 8px; text-align: left; width: 125px;">Ngày / Ca</th>
+            <th style="border: 1px solid #991b1b; padding: 8px; text-align: left; width: 185px;">Thiết Bị</th>
+            <th style="border: 1px solid #991b1b; padding: 8px; width: 75px;">Loại PM</th>
+            <th style="border: 1px solid #991b1b; padding: 8px; text-align: left;">Nguyên Nhân Fail & Hành Động KTV</th>
+            <th style="border: 1px solid #991b1b; padding: 8px; width: 130px;">Leader Phụ Trách</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+}
+
+function buildPmEmailHtml(leaderName, titleDesc, eqList, footerNote, extraHtml) {
+  const greeting = leaderName ? `Hi Leader <strong>${leaderName}</strong>,` : `Hi <strong>IPQC Team</strong>,`;
+  let tableHtml = "";
+  if (eqList && eqList.length > 0) {
+    const rowsHtml = eqList.map((m, idx) => `
+      <tr style="background-color: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center; font-weight: bold;">${idx + 1}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; color: #dc2626; font-weight: bold; white-space: nowrap;">${m.Equipment_Code}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px;">${m.Equipment_Name}</td>
+        <td style="border: 1px solid #cbd5e1; padding: 7px; text-align: center;">${m.PM_Freq || '-'}</td>
+      </tr>
+    `).join("");
+    tableHtml = `
+      <table style="border-collapse: collapse; width: 100%; max-width: 820px; margin: 12px 0; font-size: 13px;">
+        <thead>
+          <tr style="background-color: #1e3a8a; color: #ffffff;">
+            <th style="border: 1px solid #1e3a8a; padding: 8px; width: 45px;">STT</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: left; width: 130px;">Mã Thiết Bị</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; text-align: left;">Tên Thiết Bị / Model</th>
+            <th style="border: 1px solid #1e3a8a; padding: 8px; width: 110px;">Tần Suất PM</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+  }
+  return `
+    <div style="font-family: Arial, sans-serif; font-size: 13px; color: #1e293b; line-height: 1.55;">
+      <p>${greeting}</p>
+      <p>${titleDesc}</p>
+      ${tableHtml}
+      ${extraHtml || ""}
+      <p>${footerNote || "Vui lòng kiểm tra trên hệ thống <strong>TTI IPQC Equipment Control</strong>."}</p>
+      <p style="font-size: 11px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 16px;">
+        Email tự động từ hệ thống TTI IPQC Equipment & PM Control.
+      </p>
+    </div>`;
+}
+
+// 1. PM DAILY (Chạy 07:05 & 19:05 hàng ngày — Gộp cảnh báo Chưa PM + Thiết bị FAIL chưa có Action từ Leader)
+function checkDailyPmAndSendEmail() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const prevShift = getCurrentShiftWindow(new Date(new Date().getTime() - 2 * 3600 * 1000));
+  if (prevShift.shiftDateStr < APP_START_DATE || (prevShift.shiftDateStr === APP_START_DATE && APP_START_SHIFT === "Night" && prevShift.shift === "Day")) {
+    return;
+  }
+  const settings = getPmSettings(ss);
+  const offShifts = parseOffShifts(settings.off_shifts);
+  // Nếu ca vừa kết thúc được Master đánh dấu OFF -> không cần PM Daily & không gửi Alert
+  if (isShiftOff(offShifts, prevShift.shiftDateStr, prevShift.shift)) {
+    return;
+  }
+  const leaderName = prevShift.shift === "Day" ? settings.day_leader : settings.night_leader;
+  const shiftLabel = prevShift.shift === "Day" ? "Ngày" : "Đêm";
+  const eqData = sheetToObjects(ss.getSheetByName("Master_Equipment"));
+  const pmData = sheetToObjects(ss.getSheetByName("PM_Records"));
+
+  const missed = eqData.filter(eq => String(eq.PM_Freq || "").includes("Daily") && !pmData.some(r =>
+    String(r.Equipment_Code || "").trim() === String(eq.Equipment_Code || "").trim() &&
+    String(r.PM_Type || "").trim() === "Daily" && getRecordTimeMs(r) >= prevShift.startMs && getRecordTimeMs(r) < prevShift.endMs
+  ));
+
+  // Lọc TẤT CẢ các case PM Daily bị FAIL (từ trước đến nay + ca hôm nay) của đúng Leader này đang Pending và CHƯA có Action
+  const unactionedFails = getUnactionedFailRecords(pmData, eqData, settings, leaderName, "Daily", prevShift.shift);
+
+  if (missed.length > 0 || unactionedFails.length > 0) {
+    let titleDesc = "";
+    let subject = "";
+    let footerNote = "";
+
+    if (missed.length > 0 && unactionedFails.length > 0) {
+      titleDesc = `Hiện tại <strong>Ca ${shiftLabel} (${prevShift.label})</strong> còn <strong>${missed.length} thiết bị chưa thực hiện PM Ngày</strong> và <strong>${unactionedFails.length} thiết bị FAIL chưa có Action từ Leader</strong>:`;
+      subject = `[IPQC PM Alert] Ca ${shiftLabel}: ${missed.length} chưa PM Ngày & ${unactionedFails.length} FAIL chưa có Action Leader`;
+      footerNote = "Vui lòng vào hệ thống chọn chế độ <strong>Làm bù (Trễ hạn)</strong> cho các máy thiếu PM và bấm <strong>⚡ Leader</strong> để nhập Action & Due date cho các máy FAIL.";
+    } else if (missed.length > 0) {
+      titleDesc = `Hiện tại <strong>Ca ${shiftLabel} (${prevShift.label})</strong> chưa thực hiện <strong>PM Ngày</strong> ở <strong>${missed.length} thiết bị</strong> sau:`;
+      subject = `[IPQC PM Alert] Ca ${shiftLabel} chưa thực hiện PM Ngày (${missed.length} thiết bị)`;
+      footerNote = "Vui lòng vào hệ thống chọn chế độ <strong>Làm bù (Trễ hạn)</strong> để thực hiện bổ sung.";
+    } else {
+      titleDesc = `<strong>Ca ${shiftLabel} (${prevShift.label})</strong> đã <span style="color:#059669;font-weight:bold;">HOÀN THÀNH 100% PM Ngày</span>, tuy nhiên hiện vẫn còn <strong>${unactionedFails.length} thiết bị bị FAIL nhưng CHƯA có Action từ Leader</strong>:`;
+      subject = `[IPQC PM Alert] Ca ${shiftLabel}: Còn ${unactionedFails.length} thiết bị FAIL chưa có Action từ Leader`;
+      footerNote = "Vui lòng đăng nhập hệ thống, vào mục <strong>3. Lịch Sử PM</strong> (hoặc <strong>Dashboard</strong>) và bấm nút <strong>⚡ Leader</strong> để nhập Action xử lý & Due date cho các thiết bị trên.";
+    }
+
+    const failHtml = buildUnactionedFailTableHtml(unactionedFails, `⚠️ Danh sách ${unactionedFails.length} case PM Daily bị FAIL (tất cả các ngày đang Pending) của Leader ${leaderName || shiftLabel} CHƯA có Action:`);
+    const html = buildPmEmailHtml(leaderName, titleDesc, missed, footerNote, failHtml);
+    MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: subject, htmlBody: html });
+  }
+}
+
+// 2. PM WEEKLY (Chạy sáng Chủ Nhật 07:10)
+// - Email 1: Báo cáo tuần vừa kết thúc cho đúng Ca & Leader của tuần vừa rồi (weekly_assigned_shift)
+// - Email 2: Thông báo lịch tuần mới cho Ca & Leader của tuần tiếp theo (next_weekly_assigned_shift đã setup vào thứ 6)
+// - Sau khi gửi xong: Tự động chuyển next_weekly_assigned_shift -> weekly_assigned_shift cho tuần mới
+function checkWeeklyPmAndSendEmail() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const now = new Date();
+  const prevWeek = getCurrentWeekWindow(new Date(now.getTime() - 2 * 3600 * 1000));
+  const currWeek = getCurrentWeekWindow(now);
+  const settings = getPmSettings(ss);
+
+  // Ca & Leader của TUẦN VỪA KẾT THÚC
+  const prevAssignedShift = settings.weekly_assigned_shift || "Day";
+  const prevLeaderName = prevAssignedShift === "Day" ? settings.day_leader : settings.night_leader;
+  const prevShiftLabel = prevAssignedShift === "Day" ? "Ngày" : "Đêm";
+
+  // Ca & Leader của TUẦN MỚI (được Master setup vào thứ 6)
+  const nextAssignedShift = settings.next_weekly_assigned_shift || prevAssignedShift;
+  const nextLeaderName = nextAssignedShift === "Day" ? settings.day_leader : settings.night_leader;
+  const nextShiftLabel = nextAssignedShift === "Day" ? "Ngày" : "Đêm";
+
+  const eqData = sheetToObjects(ss.getSheetByName("Master_Equipment"));
+  const pmData = sheetToObjects(ss.getSheetByName("PM_Records"));
+  const weeklyEqs = eqData.filter(eq => String(eq.PM_Freq || "").includes("Weekly"));
+
+  const missed = weeklyEqs.filter(eq => !pmData.some(r =>
+    String(r.Equipment_Code || "").trim() === String(eq.Equipment_Code || "").trim() &&
+    String(r.PM_Type || "").trim() === "Weekly" && getRecordTimeMs(r) >= prevWeek.startMs && getRecordTimeMs(r) < prevWeek.endMs
+  ));
+  // Lọc TẤT CẢ các case PM Weekly bị FAIL (tất cả các tuần đang Pending) của đúng Leader tuần vừa kết thúc và CHƯA có Action
+  const unactionedWeeklyFails = getUnactionedFailRecords(pmData, eqData, settings, prevLeaderName, "Weekly", prevAssignedShift);
+  const failHtml = buildUnactionedFailTableHtml(unactionedWeeklyFails, `⚠️ Danh sách ${unactionedWeeklyFails.length} case PM Tuần bị FAIL (tất cả các ngày đang Pending) của Leader ${prevLeaderName || prevShiftLabel} CHƯA có Action:`);
+
+  // EMAIL 1: BÁO CÁO KẾT QUẢ TUẦN VỪA KẾT THÚC (Gửi đúng Leader tuần vừa rồi)
+  if (missed.length > 0 || unactionedWeeklyFails.length > 0) {
+    let titleDesc = "";
+    let subject = "";
+    if (missed.length > 0 && unactionedWeeklyFails.length > 0) {
+      titleDesc = `Kết thúc tuần <strong>${prevWeek.startStr} → ${prevWeek.endStr}</strong>, <strong>Ca ${prevShiftLabel}</strong> còn <strong>${missed.length}/${weeklyEqs.length} thiết bị chưa PM Tuần</strong> và <strong>${unactionedWeeklyFails.length} thiết bị FAIL chưa có Action từ Leader</strong>:`;
+      subject = `[IPQC PM Alert] Ca ${prevShiftLabel}: ${missed.length} chưa PM Tuần & ${unactionedWeeklyFails.length} FAIL chưa có Action Leader`;
+    } else if (missed.length > 0) {
+      titleDesc = `Kết thúc tuần <strong>${prevWeek.startStr} → ${prevWeek.endStr}</strong>, <strong>Ca ${prevShiftLabel}</strong> còn <strong>${missed.length}/${weeklyEqs.length} thiết bị</strong> chưa thực hiện <strong>PM Tuần</strong>:`;
+      subject = `[IPQC PM Alert] Ca ${prevShiftLabel} CHƯA DONE PM Tuần (${missed.length}/${weeklyEqs.length} thiết bị)`;
+    } else {
+      titleDesc = `Kết thúc tuần <strong>${prevWeek.startStr} → ${prevWeek.endStr}</strong>, <strong>Ca ${prevShiftLabel}</strong> đã <span style="color:#059669;font-weight:bold;">HOÀN THÀNH 100% PM Tuần (${weeklyEqs.length}/${weeklyEqs.length})</span>, tuy nhiên còn <strong>${unactionedWeeklyFails.length} thiết bị FAIL chưa có Action từ Leader</strong>:`;
+      subject = `[IPQC PM Alert] PM Tuần: Đã đủ PM nhưng còn ${unactionedWeeklyFails.length} FAIL chưa có Action Leader`;
+    }
+    const html1 = buildPmEmailHtml(prevLeaderName, titleDesc, missed, "Vui lòng kiểm tra trên hệ thống để làm bù PM (nếu thiếu) và nhập <strong>Action từ Leader</strong> cho các thiết bị FAIL.", failHtml);
+    MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: subject, htmlBody: html1 });
+  } else if (weeklyEqs.length > 0) {
+    const htmlDone = buildPmEmailHtml(prevLeaderName, `Kết thúc tuần <strong>${prevWeek.startStr} → ${prevWeek.endStr}</strong>, <strong>Ca ${prevShiftLabel}</strong> đã <span style="color:#059669;font-weight:bold;">HOÀN THÀNH 100% PM Tuần (${weeklyEqs.length}/${weeklyEqs.length} thiết bị)</span> và không có lỗi FAIL tồn đọng chưa xử lý.`, [], "Cảm ơn team đã hoàn thành đúng tiến độ!");
+    MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: `[IPQC PM Status] Ca ${prevShiftLabel} ĐÃ DONE 100% PM Tuần (${weeklyEqs.length}/${weeklyEqs.length})`, htmlBody: htmlDone });
+  }
+
+  // EMAIL 2: THÔNG BÁO LỊCH PM TUẦN MỚI (Gửi đúng Leader tuần mới đã setup vào thứ 6)
+  if (weeklyEqs.length > 0) {
+    const html2 = buildPmEmailHtml(nextLeaderName, `Thông báo lịch thực hiện <strong>PM Tuần mới (${currWeek.startStr} → ${currWeek.endStr})</strong>.<br>Ca phụ trách: <strong>Ca ${nextShiftLabel}</strong> | Leader: <strong>${nextLeaderName || '-'}</strong> | Tổng số thiết bị cần PM Tuần: <strong>${weeklyEqs.length} thiết bị</strong>:`, weeklyEqs, "Vui lòng phân công thực hiện và hoàn tất trước 07:00 sáng Chủ Nhật tuần kế tiếp.");
+    MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: `[IPQC PM Schedule] Lịch PM Tuần mới (${currWeek.startStr.split(' ')[0]}) - Ca ${nextShiftLabel} (${weeklyEqs.length} thiết bị)`, htmlBody: html2 });
+  }
+
+  // TỰ ĐỘNG CHUYỂN LỊCH TUẦN KẾ TIẾP THÀNH LỊCH TUẦN HIỆN TẠI CHO TUẦN MỚI
+  if (settings.next_weekly_assigned_shift) {
+    savePmSettings(ss, {
+      ...settings,
+      weekly_assigned_shift: settings.next_weekly_assigned_shift,
+      next_weekly_assigned_shift: "",
+      updated_at: new Date(now.getTime() + 7 * 3600 * 1000).toISOString()
+    });
+  }
+}
+
+// 3. PM QUARTERLY (Chạy sáng Chủ Nhật 07:15 — Nhắc trước 1 tuần & Báo kết quả sau 1 tuần kèm FAIL chưa có Action Leader)
+function checkQuarterlyPmAndSendEmail() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const vnNow = new Date(new Date().getTime() + 7 * 3600 * 1000);
+  const todayStr = vnNow.toISOString().split("T")[0];
+  const todayMs = parseDateUTC(todayStr);
+
+  const settings = getPmSettings(ss);
+  const startDateStr = String(settings.quarterly_start_date || "").trim();
+  if (!startDateStr) return;
+
+  const startMs = parseDateUTC(startDateStr);
+  if (isNaN(startMs)) return;
+
+  const leaderName = settings.quarterly_leader || settings.day_leader || "";
+  const shiftLabel = (settings.quarterly_assigned_shift || "Day") === "Day" ? "Ngày" : "Đêm";
+  const eqData = sheetToObjects(ss.getSheetByName("Master_Equipment"));
+  const pmData = sheetToObjects(ss.getSheetByName("PM_Records"));
+  const quarterlyEqs = eqData.filter(eq => String(eq.PM_Freq || "").includes("Quarterly"));
+  if (quarterlyEqs.length === 0) return;
+
+  const endDateStr = new Date(startMs + 7 * 86400000).toISOString().split("T")[0];
+  const diffDaysToStart = Math.round((startMs - todayMs) / 86400000);
+
+  if (diffDaysToStart === 7) {
+    const htmlPre = buildPmEmailHtml(leaderName, `Thông báo trước 1 tuần về kế hoạch <strong>PM Quý (Quarterly)</strong>:<br>• Thời gian thực hiện: <strong>${startDateStr} 07:00 → ${endDateStr} 07:00</strong> (<strong style="color:#dc2626;">Bắt buộc hoàn thành toàn bộ trong 1 tuần</strong>)<br>• Ca phụ trách: <strong>Ca ${shiftLabel}</strong> | Leader: <strong>${leaderName || '-'}</strong><br>• Tổng số thiết bị cần thực hiện: <strong>${quarterlyEqs.length} thiết bị</strong>:`, quarterlyEqs, "Vui lòng chuẩn bị kế hoạch và nhân lực để hoàn tất toàn bộ thiết bị PM Quý đúng trong 1 tuần quy định.");
+    MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: `[IPQC PM Reminder] Tuần sau đến lịch PM Quý (${startDateStr}) - Ca ${shiftLabel} (${quarterlyEqs.length} thiết bị)`, htmlBody: htmlPre });
+  }
+
+  if (diffDaysToStart === -7) {
+    const windowStartMs = startMs;
+    const windowEndMs = startMs + 7 * 86400000;
+    const missed = quarterlyEqs.filter(eq => !pmData.some(r =>
+      String(r.Equipment_Code || "").trim() === String(eq.Equipment_Code || "").trim() &&
+      String(r.PM_Type || "").trim() === "Quarterly" && getRecordTimeMs(r) >= windowStartMs && getRecordTimeMs(r) < windowEndMs
+    ));
+    // Lọc TẤT CẢ các case PM Quarterly bị FAIL (tất cả các ngày đang Pending) của đúng Leader phụ trách PM Quý và CHƯA có Action
+    const unactionedQuarterlyFails = getUnactionedFailRecords(pmData, eqData, settings, leaderName, "Quarterly", settings.quarterly_assigned_shift || "Day");
+    const failHtml = buildUnactionedFailTableHtml(unactionedQuarterlyFails, `⚠️ Danh sách ${unactionedQuarterlyFails.length} case PM Quý bị FAIL (tất cả các ngày đang Pending) của Leader ${leaderName || shiftLabel} CHƯA có Action:`);
+
+    if (missed.length > 0 || unactionedQuarterlyFails.length > 0) {
+      let titleDesc = "";
+      let subject = "";
+      if (missed.length > 0 && unactionedQuarterlyFails.length > 0) {
+        titleDesc = `Kết thúc tuần thực hiện <strong>PM Quý (${startDateStr} 07:00 → ${endDateStr} 07:00)</strong>, <strong>Ca ${shiftLabel}</strong> còn <strong>${missed.length}/${quarterlyEqs.length} thiết bị chưa hoàn thành</strong> và <strong>${unactionedQuarterlyFails.length} thiết bị FAIL chưa có Action từ Leader</strong>:`;
+        subject = `[IPQC PM Alert] Ca ${shiftLabel}: ${missed.length} chưa PM Quý & ${unactionedQuarterlyFails.length} FAIL chưa có Action Leader`;
+      } else if (missed.length > 0) {
+        titleDesc = `Kết thúc tuần thực hiện <strong>PM Quý (${startDateStr} 07:00 → ${endDateStr} 07:00)</strong>, <strong>Ca ${shiftLabel}</strong> còn <strong>${missed.length}/${quarterlyEqs.length} thiết bị</strong> chưa hoàn thành:`;
+        subject = `[IPQC PM Alert] Ca ${shiftLabel} CHƯA DONE PM Quý (${missed.length}/${quarterlyEqs.length} thiết bị)`;
+      } else {
+        titleDesc = `Kết thúc tuần thực hiện <strong>PM Quý (${startDateStr} 07:00 → ${endDateStr} 07:00)</strong>, <strong>Ca ${shiftLabel}</strong> đã <span style="color:#059669;font-weight:bold;">HOÀN THÀNH 100% (${quarterlyEqs.length}/${quarterlyEqs.length})</span>, tuy nhiên còn <strong>${unactionedQuarterlyFails.length} thiết bị FAIL chưa có Action từ Leader</strong>:`;
+        subject = `[IPQC PM Alert] PM Quý: Đã đủ PM nhưng còn ${unactionedQuarterlyFails.length} FAIL chưa có Action Leader`;
+      }
+      const htmlAlert = buildPmEmailHtml(leaderName, titleDesc, missed, "Vui lòng vào hệ thống làm bù PM (nếu thiếu) và nhập <strong>Action từ Leader</strong> cho các thiết bị FAIL.", failHtml);
+      MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: subject, htmlBody: htmlAlert });
+    } else {
+      const htmlDone = buildPmEmailHtml(leaderName, `Kết thúc tuần thực hiện <strong>PM Quý (${startDateStr} 07:00 → ${endDateStr} 07:00)</strong>, <strong>Ca ${shiftLabel}</strong> đã <span style="color:#059669;font-weight:bold;">HOÀN THÀNH 100% (${quarterlyEqs.length}/${quarterlyEqs.length} thiết bị)</span> và không có lỗi FAIL chưa xử lý.`, [], "Cảm ơn team đã hoàn thành đúng tiến độ!");
+      MailApp.sendEmail({ to: EMAIL_TO, cc: EMAIL_CC, name: "TTI IPQC Equipment System", subject: `[IPQC PM Status] Ca ${shiftLabel} ĐÃ DONE 100% PM Quý (${quarterlyEqs.length}/${quarterlyEqs.length})`, htmlBody: htmlDone });
+    }
+  }
+}
+
+function getCurrentShiftWindow(nowDate) {
+  const vn = new Date(nowDate.getTime() + 7 * 3600 * 1000);
+  const y = vn.getUTCFullYear(), m = vn.getUTCMonth(), d = vn.getUTCDate(), h = vn.getUTCHours();
+  let startVnMs, endVnMs, shift;
+  if (h >= 7 && h < 19) { shift = "Day"; startVnMs = Date.UTC(y, m, d, 7, 0, 0); endVnMs = Date.UTC(y, m, d, 19, 0, 0); }
+  else if (h >= 19) { shift = "Night"; startVnMs = Date.UTC(y, m, d, 19, 0, 0); endVnMs = Date.UTC(y, m, d + 1, 7, 0, 0); }
+  else { shift = "Night"; startVnMs = Date.UTC(y, m, d - 1, 19, 0, 0); endVnMs = Date.UTC(y, m, d, 7, 0, 0); }
+  const shiftDateStr = new Date(startVnMs).toISOString().split("T")[0];
+  return { shift, shiftDateStr, startMs: startVnMs - 7 * 3600 * 1000, endMs: endVnMs - 7 * 3600 * 1000, label: `${shiftDateStr} (${shift})` };
+}
+
+function getCurrentWeekWindow(nowDate) {
+  const y = nowDate.getUTCFullYear(), m = nowDate.getUTCMonth(), d = nowDate.getUTCDate(), dow = nowDate.getUTCDay();
+  const startUtcMs = Date.UTC(y, m, d - dow, 0, 0, 0), endUtcMs = startUtcMs + 7 * 86400000;
+  return {
+    startMs: startUtcMs, endMs: endUtcMs,
+    startStr: new Date(startUtcMs + 7 * 3600 * 1000).toISOString().split("T")[0] + " 07:00",
+    endStr: new Date(endUtcMs + 7 * 3600 * 1000).toISOString().split("T")[0] + " 07:00"
+  };
+}
+
+function getRecordTimeMs(r) {
+  const dateKey = formatDateKey(r.Check_Date);
+  if (dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    const p = dateKey.split("-").map(Number);
+    const shiftStr = String(r.Shift || "").trim().toLowerCase();
+    const vnHour = (shiftStr === "night" || shiftStr === "n") ? 22 : 12;
+    return Date.UTC(p[0], p[1] - 1, p[2], vnHour, 0, 0) - 7 * 3600 * 1000;
+  }
+  const dt = new Date(r.Timestamp || 0);
+  return !isNaN(dt.getTime()) ? dt.getTime() : 0;
+}
+
+function getPmSettings(ss) {
+  const sheet = ss.getSheetByName("PM_Settings");
+  const defaults = {
+    day_leader: "",
+    night_leader: "",
+    weekly_assigned_shift: "Day",
+    next_weekly_assigned_shift: "",
+    quarterly_leader: "",
+    quarterly_assigned_shift: "Day",
+    quarterly_start_date: "",
+    off_shifts: "[]"
+  };
+  if (!sheet) return defaults;
+  sheet.getDataRange().getValues().forEach(r => {
+    const k = String(r[0] || "").trim();
+    if (k && defaults.hasOwnProperty(k)) defaults[k] = String(r[1] || "");
+  });
+  return defaults;
+}
+
+function parseOffShifts(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try {
+    const arr = JSON.parse(String(raw));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function isShiftOff(offShiftsList, dateStr, shift) {
+  const d = String(dateStr || "").trim();
+  const s = String(shift || "").trim();
+  return (offShiftsList || []).some(item =>
+    String(item.date || "").trim() === d &&
+    (String(item.shift || "").trim() === s || String(item.shift || "").trim() === "Both")
+  );
+}
+
+function savePmSettings(ss, obj) {
+  let sheet = ss.getSheetByName("PM_Settings") || ss.insertSheet("PM_Settings");
+  sheet.clear();
+  const rows = Object.keys(obj).map(k => [k, obj[k]]);
+  sheet.getRange(1, 1, rows.length, 2).setValues(rows);
+}
+
+function insertToMasterAndSync(ss, payload, todayStr, currentShift, modelFolder) {
+  const eqCode = String(payload.equipment_code || "UNKNOWN").trim();
+  const eqName = String(payload.equipment_name || "Equipment").trim();
+  const eqSheet = ss.getSheetByName("Master_Equipment");
+  let eqImages = Array.isArray(payload.eq_images) ? payload.eq_images : safeJsonParse(payload.eq_image_base64, []);
+  if (typeof eqImages === "string" && eqImages) eqImages = [eqImages];
+  let accList = Array.isArray(payload.accessories_list) ? payload.accessories_list : safeJsonParse(payload.acc_image_base64, []);
+  if (typeof accList === "string" && accList) accList = [{ name: payload.accessories || "Phụ kiện 1", images: [accList] }];
+  const accSummaryText = accList.length > 0 ? accList.map((a, idx) => `${idx + 1}. ${a.name || "PK"}`).join("; ") : (payload.accessories || "");
+
+  const isNoCalib = payload.calib_by === "None";
+  const calibFreq = isNoCalib ? "" : (payload.calib_freq || "Yearly");
+  const calibDate = isNoCalib ? "" : normalizeMonthToDate(payload.calib_date);
+  const calibDue  = isNoCalib ? "" : normalizeMonthToDate(payload.calib_due_date);
+
+  if (eqSheet) {
+    eqSheet.appendRow([
+      eqCode, payload.asset_no || "N/A", eqName, payload.owner_dept || "IPQC", payload.date_begin || todayStr,
+      payload.used_place || "IPQC", payload.registrator || "", payload.pm_freq || "Daily/Weekly", calibFreq,
+      calibDate, calibDue, payload.calib_by || "E", "Pass", payload.receiver || "", accSummaryText,
+      JSON.stringify(eqImages), JSON.stringify(accList), payload.note || "", payload.wi_url || ""
+    ]);
+  }
+
+  const baseSyncData = {
+    target_sheet: "IPQC Equipment List", check_date: todayStr, shift: currentShift,
+    equipment_code: eqCode, equipment_name: eqName, asset_no: payload.asset_no || "N/A",
+    owner_dept: payload.owner_dept || "IPQC", date_begin: payload.date_begin || todayStr,
+    used_place: payload.used_place || "IPQC", registrator: payload.registrator || "",
+    pm_freq: payload.pm_freq || "Daily/Weekly", calib_freq: calibFreq, calib_date: calibDate,
+    calib_due_date: calibDue, calib_by: payload.calib_by || "E", status: "Pass",
+    receiver: payload.receiver || "", accessories: accSummaryText, note: payload.note || ""
+  };
+
+  let isFirstPhoto = true;
+  eqImages.forEach((imgB64, idx) => {
+    if (!imgB64) return;
+    pushToSharePoint({ ...baseSyncData, add_excel_row: isFirstPhoto, action: "ADD_EQUIPMENT_EQ_PHOTO", folder_path: `Master equipment/${modelFolder}/Equipment`, file_name: `${eqCode}_Equipment_${idx + 1}_${todayStr}.jpg`, image_base64: imgB64 });
+    isFirstPhoto = false;
+  });
+  accList.forEach((acc, aIdx) => {
+    (acc.images || []).forEach((imgB64, iIdx) => {
+      if (!imgB64) return;
+      pushToSharePoint({ ...baseSyncData, add_excel_row: isFirstPhoto, action: "ADD_EQUIPMENT_ACC_PHOTO", folder_path: `Master equipment/${modelFolder}/Accessory`, file_name: `${eqCode}_PK${aIdx + 1}_${sanitizeName(acc.name || "Accessory")}_${iIdx + 1}_${todayStr}.jpg`, image_base64: imgB64 });
+      isFirstPhoto = false;
+    });
+  });
+}
+
+function normalizeMonthToDate(val) { const s = String(val || "").trim(); return /^\d{4}-\d{2}$/.test(s) ? s + "-01" : s; }
+function extractYearMonth(val) {
+  if (!val) return null;
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val)) {
+    const vn = new Date(val.getTime() + 7 * 3600 * 1000);
+    return { year: vn.getUTCFullYear(), month: vn.getUTCMonth() + 1 };
+  }
+  const m = String(val).trim().match(/^(\d{4})-(\d{1,2})/);
+  return m ? { year: Number(m[1]), month: Number(m[2]) } : null;
+}
+function safeJsonParse(val, fallback) { if (!val) return fallback; if (typeof val !== "string") return val; try { return JSON.parse(val); } catch (e) { return val; } }
+function parseImageList(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  const s = String(val).trim();
+  if (!s) return [];
+  if (s.charAt(0) === "[") {
+    try { const p = JSON.parse(s); return Array.isArray(p) ? p.filter(Boolean) : [s]; } catch (e) { return [s]; }
+  }
+  return [s];
+}
+
+function countEqGalleryPhotos(eqImgRaw, accImgRaw) {
+  let count = parseImageList(eqImgRaw).length;
+  if (accImgRaw) {
+    const p = safeJsonParse(accImgRaw, []);
+    if (Array.isArray(p)) {
+      p.forEach(a => { count += (a && Array.isArray(a.images)) ? a.images.length : 0; });
+    } else if (typeof p === "string" && p) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function getTechListFromSnSheet() {
+  const fallback = ["Leon Tiến","Harvey Minh","Heineken Định","Ethan Hùng","Alves Thái","John Hùng","Andy Minh","Boo Hiếu","Toni Hùng","Sanji Sĩ","Kevin Hậu","Augusta Nam","Bill Huy","Liam Linh","Levi Tiến","Sharkez Trường","Alyssa Huy","King Vương","Sharker Sơn","Tấn Dũng","David Dũng"];
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get("IPQC_TECHS_LIST_V1");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    if (!SN_TECHS_SHEET_ID || SN_TECHS_SHEET_ID.indexOf("DÁN_ID") !== -1) return fallback;
+    const sheet = SpreadsheetApp.openById(SN_TECHS_SHEET_ID).getSheetByName("MasterDB");
+    if (!sheet) return fallback;
+    const data = sheet.getDataRange().getValues();
+    if (data.length < 2) return fallback;
+    const headers = data[0].map(h => String(h).trim().toLowerCase());
+    const idx = headers.indexOf("techs") !== -1 ? headers.indexOf("techs") : 1;
+    const list = data.slice(1).map(r => String(r[idx] || "").trim()).filter(Boolean);
+    const result = list.length > 0 ? list : fallback;
+    cache.put("IPQC_TECHS_LIST_V1", JSON.stringify(result), 1800);
+    return result;
+  } catch (e) { return fallback; }
+}
+function pushToSharePoint(data) {
+  if (!SHAREPOINT_WEBHOOK_URL || SHAREPOINT_WEBHOOK_URL.indexOf("DÁN_HTTP_URL") !== -1) return;
+  try { UrlFetchApp.fetch(SHAREPOINT_WEBHOOK_URL, { method: "post", contentType: "application/json", payload: JSON.stringify(data), muteHttpExceptions: true }); } catch (e) {}
+}
+function sanitizeName(str) { return String(str || "Unknown").replace(/[\\/:*?"<>|]/g, "-").trim(); }
+function formatDateKey(val) {
+  if (!val) return "";
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val)) {
+    return Utilities.formatDate(val, "GMT+7", "yyyy-MM-dd");
+  }
+  const m = String(val).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : String(val).trim();
+}
+function parseDateUTC(yyyyMmDd) { const p = String(yyyyMmDd).split("-"); return p.length === 3 ? Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) : NaN; }
+function updateEquipmentStatus(sheet, code, newStatus) {
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) { if (String(rows[i][0]).trim() === String(code).trim()) { sheet.getRange(i + 1, 13).setValue(newStatus); break; } }
+}
+
+function sheetToObjects(sheet) {
+  if (!sheet) return [];
+  const data = sheet.getDataRange().getValues();
+  if (data.length < 2) return [];
+  const headers = data[0];
+  return data.slice(1).map((row, idx) => {
+    const obj = { _row: idx + 2 };
+    headers.forEach((h, cIdx) => {
+      let val = row[cIdx];
+      if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val)) {
+        const hl = String(h || "").toLowerCase();
+        if (hl === "timestamp" || hl === "submitted_at" || hl === "updated_at") {
+          val = val.toISOString();
+        } else if (hl.indexOf("time") !== -1) {
+          val = Utilities.formatDate(val, "GMT+7", "HH:mm");
+        } else {
+          val = Utilities.formatDate(val, "GMT+7", "yyyy-MM-dd");
+        }
+      }
+      obj[h] = val;
+    });
+    return obj;
+  });
+}
+function getOrCreateUsageSheet(ss) {
+  let sheet = ss.getSheetByName("Usage_Logs");
+  if (!sheet) {
+    sheet = ss.insertSheet("Usage_Logs");
+    sheet.appendRow([
+      "Usage_ID", "Equipment_Code", "Equipment_Name", "User_Name", "Location",
+      "CheckOut_Date", "CheckOut_Shift", "CheckOut_Time", "Status",
+      "Return_Date", "Return_Shift", "Return_Time", "Returned_By", "Note"
+    ]);
+  }
+  return sheet;
+}
+function jsonOut(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+Frontend (index_v12.html — dán vào index.html):
+
+Biểu tượng HTML
+index_v12
+ HTML 
+Các tính năng mới đã tích hợp
+Tab chuyên biệt 📍 Vị Trí / Ra Chuyền (Tách biệt với Sổ Mượn/Trả liên bộ phận):
+
+Phiếu khai báo lấy thiết bị khỏi phòng IPQC: Chỉ hiển thị các thiết bị hiện đang sẵn sàng trong phòng IPQC; bắt buộc khai báo Người sử dụng (KTV) (tự động điền sẵn tên tài khoản đang đăng nhập) và Vị trí / Chuyền sử dụng (có sẵn các nút chọn nhanh 1 chạm: Line D4-, Line D6-, Khu vực FC, Khu vực CPT, Khu vực Rework, Khu vực FAI, Phòng Lab và ô nhập tay tên chuyền cụ thể).
+
+Danh sách thiết bị hiện đang ở ngoài chuyền: Hiển thị trực quan theo thẻ gồm Mã TB, Tên máy, Vị trí/Chuyền (badge nổi bật), Tên người đang giữ, Giờ/Ngày/Ca lấy cùng ô tìm kiếm nhanh.
+
+2 thao tác 1 chạm:
+
+🏠 Trả Về Phòng: Ghi nhận chính xác ngày, ca, giờ và người xác nhận trả thiết bị về lại phòng IPQC.
+
+🔄 Đổi chuyền / Người: Chuyển nhanh thiết bị sang chuyền khác hoặc bàn giao cho KTV khác ngay ngoài chuyền mà không cần làm 2 bước trả rồi lấy lại.
+
+Lịch sử ra/vào phòng IPQC: Lưu đầy đủ vào sheet Usage_Logs (hệ thống tự động tạo tab này trên Google Sheet ngay lần đầu dùng, không cần tạo tay), kèm bộ lọc trạng thái và quyền Sửa / Xóa cho Master.
+
+Hiển thị trực tiếp vị trí thiết bị trên Dashboard, Master List & Modal PM:
+
+Dashboard: Thêm thẻ 📍 Đang Ngoài Chuyền hiển thị số máy đang ở ngoài chuyền và số máy hiện có trong phòng IPQC — bấm vào để mở ngay danh sách kiểm soát.
+
+Tab 1. Master (cả Máy tính & Điện thoại):
+
+Thêm bộ lọc nhanh: Tất cả / 🏠 Phòng IPQC / 📍 Ngoài chuyền / 🤝 Mượn và hỗ trợ tìm kiếm trực tiếp theo tên chuyền hoặc tên người đang giữ.
+
+Mỗi dòng/thẻ thiết bị hiển thị rõ trạng thái 🏠 Phòng IPQC hoặc khung xanh 📍 [Vị trí] • 👤 [Người giữ] kèm nút nhanh 📍 Lấy ra / 🏠 Trả phòng.
+
+Trong Modal thực hiện PM: Nếu thiết bị đang ở ngoài chuyền, tự động hiện thông báo 📍 Thiết bị đang sử dụng ngoài chuyền tại [Vị trí] — Người đang giữ: [Tên KTV] để KTV làm PM biết ngay chỗ tìm và người cần liên hệ.
+
+Chống xung đột trạng thái: Chặn khai báo lấy ra chuyền nếu thiết bị đang cho bộ phận khác mượn hoặc đã có KTV khác lấy; đồng thời tự động đóng trạng thái ngoài chuyền nếu thiết bị được chuyển sang phiếu Cho mượn (Tab 2).
+
+Các bước cập nhật
+Cập nhật Mã.gs: Mở Ma_gs_v9.js, copy dán đè vào Mã.gs trên Apps Script → điền lại 2 dòng đầu SHAREPOINT_WEBHOOK_URL và SN_TECHS_SHEET_ID → bấm Ctrl + S → Triển khai → Quản lý các bản triển khai → Edit (bút chì) → Phiên bản mới (New version) → Triển khai (Deploy). (Không cần tự tạo tab Usage_Logs trên Google Sheet — script sẽ tự tạo sẵn cột tiêu đề ở lần khai báo đầu tiên).
+
+Cập nhật index.html: Mở index_v12.html, điền lại link API_URL (/exec của bạn) ở đầu thẻ <script> → dán đè lên index.html trên GitHub → Commit changes → chờ 30 giây rồi bấm Ctrl + Shift + R (hoặc tải lại trên điện thoại).
+
+
+
+
+
+
+Gemini là một AI và có thể mắc sai sót.
+
+Đã lưu vào Google Drive
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -77,6 +1990,7 @@
       <nav class="bg-blue-950/70 px-2 md:px-4 flex overflow-x-auto gap-1 text-xs md:text-sm">
         <button @click="tab='overview'" :class="tab==='overview'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">📊 Dashboard</button>
         <button @click="tab='dashboard'" :class="tab==='dashboard'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">1. Master (<span x-text="equipments.length"></span>)</button>
+        <button @click="tab='location'" :class="tab==='location'?'bg-white text-blue-900 font-bold':'text-sky-200'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">📍 Vị Trí / Ra Chuyền (<span x-text="activeUsageCount"></span>)</button>
         <button @click="tab='loan'" :class="tab==='loan'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">2. Mượn/Trả (<span x-text="activeLoanCount"></span>)</button>
         <button @click="tab='history'" :class="tab==='history'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">3. Lịch Sử PM</button>
         <button @click="tab='add'" :class="tab==='add'?'bg-white text-blue-900 font-bold':'text-blue-100'" class="px-3 md:px-4 py-2 rounded-t-lg whitespace-nowrap">+ Nhập Mới</button>
@@ -110,7 +2024,7 @@
 
       <!-- TAB 0: DASHBOARD -->
       <section x-show="tab==='overview'" class="space-y-4">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
           <div @click="goFilter('all')" class="bg-white p-4 rounded-xl shadow border-l-4 border-blue-600 cursor-pointer hover:bg-blue-50/40">
             <div class="text-xs font-bold text-slate-500 uppercase">Tổng Thiết Bị</div>
             <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="stats.total"></div>
@@ -118,6 +2032,12 @@
               <span class="text-emerald-700 font-bold">OK: <span x-text="stats.ok"></span></span>
               <span class="text-red-600 font-bold">FAIL: <span x-text="stats.fail"></span></span>
             </div>
+          </div>
+
+          <div @click="tab='location'" class="bg-white p-4 rounded-xl shadow border-l-4 border-sky-500 cursor-pointer hover:bg-sky-50/40">
+            <div class="text-xs font-bold text-slate-500 uppercase">📍 Đang Ngoài Chuyền</div>
+            <div class="text-2xl font-extrabold text-sky-600 mt-1" x-text="activeUsageCount"></div>
+            <div class="text-xs text-slate-600 mt-1">🏠 Phòng IPQC: <strong class="text-emerald-700" x-text="inRoomCount"></strong></div>
           </div>
 
           <div @click="tab='loan'" class="bg-white p-4 rounded-xl shadow border-l-4 border-amber-500 cursor-pointer hover:bg-amber-50/40">
@@ -425,7 +2345,15 @@
       <!-- TAB 1: MASTER LIST -->
       <section x-show="tab==='dashboard'">
         <div class="flex flex-wrap gap-2 mb-3 items-center justify-between">
-          <input type="text" x-model="search" placeholder="Tìm mã thiết bị, tên máy, mã TS, người quản lý, ghi chú..." class="w-full md:w-96 px-3 py-2 rounded-lg border bg-white text-sm" />
+          <div class="flex flex-wrap items-center gap-2 flex-1">
+            <input type="text" x-model="search" placeholder="Tìm mã TB, tên máy, vị trí/chuyền, người đang giữ, ghi chú..." class="w-full md:w-80 px-3 py-2 rounded-lg border bg-white text-sm" />
+            <div class="flex flex-wrap items-center gap-1 bg-white p-1 rounded-lg border text-xs font-bold">
+              <button type="button" @click="locFilter='all'" :class="locFilter==='all' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-100'" class="px-2 py-1 rounded">Tất cả</button>
+              <button type="button" @click="locFilter='room'" :class="locFilter==='room' ? 'bg-emerald-600 text-white' : 'text-emerald-700 hover:bg-emerald-50'" class="px-2 py-1 rounded">🏠 Phòng IPQC (<span x-text="inRoomCount"></span>)</button>
+              <button type="button" @click="locFilter='line'" :class="locFilter==='line' ? 'bg-sky-600 text-white' : 'text-sky-700 hover:bg-sky-50'" class="px-2 py-1 rounded">📍 Ngoài chuyền (<span x-text="activeUsageCount"></span>)</button>
+              <button type="button" @click="locFilter='loan'" :class="locFilter==='loan' ? 'bg-amber-500 text-white' : 'text-amber-700 hover:bg-amber-50'" class="px-2 py-1 rounded">🤝 Mượn (<span x-text="activeLoanCount"></span>)</button>
+            </div>
+          </div>
           <div class="text-xs text-slate-600">Tuần PM: <strong x-text="meta.weekRange"></strong> • Hiển thị: <strong x-text="filteredEquipments.length"></strong>/<span x-text="equipments.length"></span></div>
         </div>
 
@@ -442,7 +2370,7 @@
                 <th class="p-3">Phụ Kiện & Ảnh</th>
                 <th class="p-3">WI Hướng Dẫn PM</th>
                 <th class="p-3">Ghi Chú</th>
-                <th class="p-3">Tình Trạng</th>
+                <th class="p-3">Vị Trí & Tình Trạng</th>
                 <th class="p-3 text-right">Thao Tác</th>
               </tr>
             </thead>
@@ -503,11 +2431,22 @@
                     <template x-if="!eq.WI_URL"><span class="text-slate-400">-</span></template>
                   </td>
                   <td class="p-3 max-w-[140px]"><div class="text-slate-700 whitespace-pre-wrap break-words" x-text="eq.Note || '-'"></div></td>
-                  <td class="p-3">
-                    <span x-show="eq.is_loaned" class="px-2 py-1 rounded bg-yellow-200 text-yellow-900 font-bold" x-text="'Mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
-                    <span x-show="!eq.is_loaned" class="px-2 py-1 rounded font-bold" :class="eq.Status==='Pass'?'bg-green-100 text-green-800':'bg-red-600 text-white'" x-text="eq.Status==='Pass'?'OK':'FAIL'"></span>
+                  <td class="p-3 min-w-[155px] space-y-1">
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span class="px-1.5 py-0.5 rounded font-bold text-[10px]" :class="eq.Status==='Pass'?'bg-green-100 text-green-800':'bg-red-600 text-white'" x-text="eq.Status==='Pass'?'OK':'FAIL'"></span>
+                      <span x-show="eq.is_loaned" class="px-1.5 py-0.5 rounded bg-yellow-200 text-yellow-900 font-bold text-[10px]" x-text="'🤝 Mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
+                      <span x-show="!eq.is_loaned && !eq.is_in_use" class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[10px]">🏠 Phòng IPQC</span>
+                    </div>
+                    <template x-if="!eq.is_loaned && eq.is_in_use">
+                      <div class="p-1.5 rounded-lg bg-sky-50 border border-sky-300 text-[11px] leading-tight">
+                        <div class="font-extrabold text-sky-900" x-text="'📍 ' + (eq.usage_info?.Location || '-')"></div>
+                        <div class="text-sky-800" x-text="'👤 ' + (eq.usage_info?.User_Name || '-') + ' • ' + (eq.usage_info?.CheckOut_Time || '')"></div>
+                      </div>
+                    </template>
                   </td>
                   <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                    <button x-show="!eq.is_loaned && !eq.is_in_use" @click="openCheckoutModal(eq, 'checkout')" title="Khai báo lấy thiết bị ra chuyền" class="px-2 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded font-bold">📍 Lấy ra</button>
+                    <button x-show="!eq.is_loaned && eq.is_in_use" @click="quickReturnToRoom(eq)" title="Xác nhận trả thiết bị về phòng IPQC" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold">🏠 Trả phòng</button>
                     <button x-show="String(eq.PM_Freq).includes('Daily')" @click="openPm(eq, 'Daily')" class="px-2 py-1 bg-blue-600 text-white rounded font-bold">Daily</button>
                     <button x-show="String(eq.PM_Freq).includes('Weekly')" @click="openPm(eq, 'Weekly')" class="px-2 py-1 bg-indigo-600 text-white rounded font-bold">Weekly</button>
                     <button x-show="String(eq.PM_Freq).includes('Quarterly')" @click="openPm(eq, 'Quarterly')" class="px-2 py-1 bg-purple-600 text-white rounded font-bold">Quarterly</button>
@@ -533,7 +2472,9 @@
                   <div class="flex items-center gap-1.5">
                     <span class="text-xs font-extrabold text-red-600" x-text="eq.Equipment_Code"></span>
                     <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold" x-text="eq.PM_Freq"></span>
-                    <span x-show="eq.is_loaned" class="px-1.5 py-0.5 rounded bg-yellow-200 text-yellow-900 text-[10px] font-bold" x-text="'Mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
+                    <span x-show="eq.is_loaned" class="px-1.5 py-0.5 rounded bg-yellow-200 text-yellow-900 text-[10px] font-bold" x-text="'🤝 Mượn (' + eq.loan_info?.Borrower_Dept + ')'"></span>
+                    <span x-show="!eq.is_loaned && !eq.is_in_use" class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🏠 Phòng IPQC</span>
+                    <span x-show="!eq.is_loaned && eq.is_in_use" class="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[10px] font-bold" x-text="'📍 ' + (eq.usage_info?.Location || '')"></span>
                   </div>
                   <h3 class="font-bold text-sm text-slate-900 mt-0.5" x-text="eq.Equipment_Name"></h3>
                   <div class="text-[11px] text-slate-500">Asset: <strong x-text="eq.Asset_No || 'N/A'"></strong> • Bắt đầu: <span x-text="formatDate(eq.Date_Begin)"></span></div>
@@ -576,9 +2517,19 @@
                   </span>
                 </template>
               </div>
+              <div x-show="!eq.is_loaned && eq.is_in_use" class="p-2 rounded-lg bg-sky-50 border border-sky-300 text-[11px] flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-sky-900" x-text="'📍 Đang sử dụng tại: ' + (eq.usage_info?.Location || '-')"></div>
+                  <div class="text-sky-800" x-text="'👤 Người giữ: ' + (eq.usage_info?.User_Name || '-') + ' • Lúc ' + (eq.usage_info?.CheckOut_Time || '') + ' (' + formatDate(eq.usage_info?.CheckOut_Date) + ')'"></div>
+                </div>
+                <button type="button" @click="quickReturnToRoom(eq)" class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold shrink-0">🏠 Trả phòng</button>
+              </div>
               <div x-show="eq.Note" class="text-[11px] bg-amber-50 border border-amber-200 rounded p-2"><strong>Ghi chú:</strong> <span x-text="eq.Note"></span></div>
               <div class="flex items-center justify-between gap-2 pt-1.5 border-t">
-                <button type="button" @click="openGallery(eq)" class="px-2.5 py-1.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-bold">📷 Ảnh (<span x-text="countGalleryPhotos(eq)"></span>)</button>
+                <div class="flex gap-1">
+                  <button type="button" @click="openGallery(eq)" class="px-2.5 py-1.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-bold">📷 Ảnh (<span x-text="countGalleryPhotos(eq)"></span>)</button>
+                  <button type="button" x-show="!eq.is_loaned && !eq.is_in_use" @click="openCheckoutModal(eq, 'checkout')" class="px-2.5 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold">📍 Lấy ra</button>
+                </div>
                 <div class="flex flex-wrap gap-1 justify-end">
                   <button x-show="String(eq.PM_Freq).includes('Daily')" @click="openPm(eq, 'Daily')" class="px-2.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold">Daily</button>
                   <button x-show="String(eq.PM_Freq).includes('Weekly')" @click="openPm(eq, 'Weekly')" class="px-2.5 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold">Weekly</button>
@@ -593,6 +2544,171 @@
               </div>
             </div>
           </template>
+        </div>
+      </section>
+
+      <!-- TAB VỊ TRÍ / LẤY THIẾT BỊ RA CHUYỀN & TRẢ VỀ PHÒNG IPQC -->
+      <section x-show="tab==='location'" class="space-y-4">
+        <!-- 1. PHIẾU KHAI BÁO LẤY THIẾT BỊ RA CHUYỀN -->
+        <div class="bg-white p-4 rounded-xl shadow border-t-4 border-sky-600 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-blue-950">📍 Khai Báo Lấy Thiết Bị Ra Sử Dụng Ngoài Chuyền</h2>
+              <p class="text-xs text-slate-500">Nhân viên lấy thiết bị khỏi phòng IPQC bắt buộc khai báo Tên người sử dụng và Vị trí/Chuyền để dễ theo dõi & làm PM.</p>
+            </div>
+            <div class="flex gap-2 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">🏠 Trong phòng: <span x-text="inRoomCount"></span></span>
+              <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900">📍 Ngoài chuyền: <span x-text="activeUsageCount"></span></span>
+            </div>
+          </div>
+
+          <form @submit.prevent="submitCheckoutForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-sm">
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">1. Chọn thiết bị (đang ở phòng IPQC) *</label>
+              <select x-model="usageForm.equipment_code" required class="w-full border rounded-lg p-2 bg-white font-semibold">
+                <option value="">-- Chọn thiết bị trong phòng IPQC --</option>
+                <template x-for="eq in availableInRoomEquipments" :key="eq.Equipment_Code">
+                  <option :value="eq.Equipment_Code" x-text="eq.Equipment_Code + ' - ' + eq.Equipment_Name"></option>
+                </template>
+              </select>
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1">2. Người sử dụng (KTV) *</label>
+              <select x-model="usageForm.user_name" required class="w-full border rounded-lg p-2 bg-white font-semibold">
+                <option value="">-- Chọn nhân viên --</option>
+                <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
+              </select>
+            </div>
+
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold text-slate-700 mb-1">3. Vị trí / Chuyền sử dụng *</label>
+              <input type="text" x-model="usageForm.location" required placeholder="VD: Line D4-01, Line D6-03, Khu vực FC..." class="w-full border-2 border-sky-400 rounded-lg p-2 bg-white font-semibold" />
+              <div class="flex flex-wrap gap-1 mt-1.5">
+                <template x-for="preset in locationPresets" :key="preset">
+                  <button type="button" @click="usageForm.location = preset" class="px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold" x-text="preset"></button>
+                </template>
+              </div>
+            </div>
+
+            <div class="md:col-span-8">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú mục đích sử dụng (tùy chọn)</label>
+              <input type="text" x-model="usageForm.note" placeholder="VD: Kiểm tra FAI đầu chuyền, đo lực kéo model mới..." class="w-full border rounded-lg p-2 text-xs" />
+            </div>
+
+            <div class="md:col-span-4 flex items-end">
+              <button type="submit" :disabled="loading" class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg shadow" x-text="loading ? 'Đang lưu...' : '📍 Xác Nhận Lấy Ra Chuyền'"></button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 2. DANH SÁCH THIẾT BỊ HIỆN ĐANG SỬ DỤNG NGOÀI CHUYỀN -->
+        <div class="bg-white p-4 rounded-xl shadow space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <div>
+              <h3 class="font-bold text-sm text-sky-950">🔎 Thiết Bị Hiện Đang Ở Ngoài Chuyền (<span x-text="activeUsagesFiltered.length"></span>)</h3>
+              <p class="text-[11px] text-slate-500">Tra cứu nhanh ai đang giữ thiết bị nào và ở chuyền nào để liên hệ hoặc thu hồi về phòng IPQC</p>
+            </div>
+            <input type="text" x-model="usageActiveSearch" placeholder="🔍 Tìm mã TB, chuyền, tên người giữ..." class="w-full sm:w-72 border rounded-lg px-3 py-1.5 text-xs bg-slate-50 focus:bg-white" />
+          </div>
+
+          <div x-show="activeUsagesFiltered.length === 0" class="py-6 text-center text-xs text-emerald-700 font-semibold bg-emerald-50/50 rounded-xl border border-emerald-200">
+            🏠 Tất cả thiết bị hiện đang được lưu trữ gọn gàng trong phòng IPQC!
+          </div>
+
+          <div x-show="activeUsagesFiltered.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            <template x-for="u in activeUsagesFiltered" :key="u.Usage_ID">
+              <div class="p-3.5 rounded-xl border-2 border-sky-200 bg-sky-50/40 space-y-2 flex flex-col justify-between">
+                <div class="space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="text-xs font-extrabold text-red-600" x-text="u.Equipment_Code"></span>
+                      <div class="font-bold text-sm text-slate-900 leading-tight" x-text="u.Equipment_Name"></div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[11px] font-extrabold shrink-0" x-text="'📍 ' + u.Location"></span>
+                  </div>
+                  <div class="text-xs text-slate-700 space-y-0.5 bg-white p-2 rounded-lg border">
+                    <div>👤 Người đang giữ: <strong class="text-blue-900" x-text="u.User_Name"></strong></div>
+                    <div class="text-[11px] text-slate-500">🕒 Lấy lúc: <strong x-text="(u.CheckOut_Time || '') + ' • ' + formatDate(u.CheckOut_Date) + ' (' + (u.CheckOut_Shift || '') + ')'"></strong></div>
+                    <div x-show="u.Note" class="text-[11px] text-amber-800">📝 <span x-text="u.Note"></span></div>
+                  </div>
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <button type="button" @click="openTransferModal(u)" :disabled="loading" class="flex-1 py-1.5 px-2 bg-white hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg text-xs font-bold">🔄 Đổi chuyền / Người</button>
+                  <button type="button" @click="confirmReturnToRoom(u)" :disabled="loading" class="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm">🏠 Trả Về Phòng</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- 3. LỊCH SỬ LẤY RA CHUYỀN & TRẢ VỀ PHÒNG IPQC -->
+        <div class="bg-white rounded-xl shadow border border-slate-200 overflow-hidden">
+          <div class="p-3 border-b bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <h3 class="font-bold text-slate-800">📜 Lịch Sử Lấy Ra Chuyền & Trả Về Phòng IPQC</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" x-model="usageHistoryFilter.search" placeholder="🔍 Lọc mã TB, chuyền, người dùng..." class="border rounded-lg px-2.5 py-1.5 bg-white text-xs w-52" />
+              <select x-model="usageHistoryFilter.status" class="border rounded-lg px-2 py-1.5 bg-white font-semibold">
+                <option value="all">Trạng thái: Tất cả</option>
+                <option value="active">📍 Đang ngoài chuyền</option>
+                <option value="returned">🏠 Đã trả về phòng</option>
+                <option value="transferred">🔄 Đã chuyển vị trí</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-auto max-h-[55vh]">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 z-20">
+                <tr class="bg-slate-800 text-white uppercase">
+                  <th class="p-3">Thời Gian Lấy</th>
+                  <th class="p-3">Thiết Bị</th>
+                  <th class="p-3">Người Sử Dụng</th>
+                  <th class="p-3">Vị Trí / Chuyền</th>
+                  <th class="p-3">Trạng Thái</th>
+                  <th class="p-3">Thời Gian & Người Trả</th>
+                  <th class="p-3">Ghi Chú</th>
+                  <th class="p-3 text-right">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                <template x-for="u in filteredUsageLogs" :key="u.Usage_ID">
+                  <tr :class="u.Status==='Đang sử dụng ngoài chuyền' ? 'bg-sky-50/70' : 'hover:bg-slate-50'">
+                    <td class="p-3 whitespace-nowrap font-semibold" x-text="formatDate(u.CheckOut_Date) + ' (' + (u.CheckOut_Shift || '') + ') ' + (u.CheckOut_Time || '')"></td>
+                    <td class="p-3">
+                      <span class="font-bold text-red-600" x-text="u.Equipment_Code"></span>
+                      <div class="text-slate-700" x-text="u.Equipment_Name"></div>
+                    </td>
+                    <td class="p-3 font-bold text-blue-900 whitespace-nowrap" x-text="u.User_Name"></td>
+                    <td class="p-3 font-bold text-sky-900 whitespace-nowrap" x-text="u.Location"></td>
+                    <td class="p-3 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded-full font-bold text-[10px]"
+                            :class="u.Status==='Đang sử dụng ngoài chuyền' ? 'bg-sky-600 text-white' : (u.Status==='Đã chuyển vị trí' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800')"
+                            x-text="u.Status"></span>
+                    </td>
+                    <td class="p-3 whitespace-nowrap text-slate-600">
+                      <template x-if="u.Return_Date">
+                        <div>
+                          <div x-text="formatDate(u.Return_Date) + ' (' + (u.Return_Shift || '') + ') ' + (u.Return_Time || '')"></div>
+                          <div class="text-[10px] text-slate-500" x-text="'Bởi: ' + (u.Returned_By || '-')"></div>
+                        </div>
+                      </template>
+                      <template x-if="!u.Return_Date"><span class="text-slate-400">-</span></template>
+                    </td>
+                    <td class="p-3 max-w-[180px] break-words" x-text="u.Note || '-'"></td>
+                    <td class="p-3 text-right whitespace-nowrap space-x-1">
+                      <button x-show="u.Status==='Đang sử dụng ngoài chuyền'" type="button" @click="confirmReturnToRoom(u)" class="px-2 py-1 bg-emerald-600 text-white rounded font-bold">🏠 Trả</button>
+                      <template x-if="auth.role==='master'">
+                        <span class="inline-flex gap-1">
+                          <button type="button" @click="openEditUsage(u)" class="px-2 py-1 bg-amber-500 text-white rounded font-bold">Sửa</button>
+                          <button type="button" @click="deleteUsage(u)" class="px-2 py-1 bg-red-600 text-white rounded font-bold">Xóa</button>
+                        </span>
+                      </template>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -1182,6 +3298,14 @@
         <button @click="modal.open=false" class="text-xl font-bold">&times;</button>
       </div>
       <form @submit.prevent="submitPm" class="space-y-3 text-sm">
+        <!-- Thông báo vị trí nếu thiết bị đang ở ngoài chuyền -->
+        <div x-show="modal.eq?.is_in_use" class="p-2.5 rounded-lg border border-sky-300 bg-sky-50 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sky-900" x-text="'📍 Thiết bị đang sử dụng ngoài chuyền tại: ' + (modal.eq?.usage_info?.Location || '-')"></div>
+            <div class="text-sky-800" x-text="'👤 Người đang giữ: ' + (modal.eq?.usage_info?.User_Name || '-') + ' (lấy lúc ' + (modal.eq?.usage_info?.CheckOut_Time || '') + ' ngày ' + formatDate(modal.eq?.usage_info?.CheckOut_Date) + ')'"></div>
+          </div>
+        </div>
+
         <!-- Tùy chọn Thiết bị đang cho mượn -->
         <div class="p-2.5 rounded-lg border text-xs" :class="modal.eq?.is_loaned ? 'bg-amber-50 border-amber-400' : 'bg-slate-50 border-slate-200 opacity-70'">
           <label class="flex items-start gap-2" :class="modal.eq?.is_loaned ? 'cursor-pointer' : 'cursor-not-allowed'">
@@ -1371,6 +3495,81 @@
     </div>
   </div>
 
+  <!-- MODAL LẤY THIẾT BỊ RA CHUYỀN / ĐỔI VỊ TRÍ NHANH -->
+  <div x-show="usageModal.open" class="fixed inset-0 bg-black/70 z-[56] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base text-sky-900">
+          <span x-text="usageModal.mode === 'transfer' ? '🔄 Đổi Vị Trí / Người Giữ: ' : '📍 Lấy Thiết Bị Ra Chuyền: '"></span>
+          <span class="text-red-600" x-text="usageModal.data.equipment_code"></span>
+        </h3>
+        <button @click="usageModal.open=false" class="text-2xl font-bold">&times;</button>
+      </div>
+      <div class="text-xs text-slate-600 font-semibold" x-text="usageModal.data.equipment_name"></div>
+      <form @submit.prevent="submitUsageModal" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Người sử dụng (IPQC Tech) *</label>
+          <select x-model="usageModal.data.user_name" required class="w-full border rounded-lg p-2 bg-white font-semibold">
+            <option value="">-- Chọn nhân viên --</option>
+            <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Vị trí / Chuyền sử dụng *</label>
+          <input type="text" x-model="usageModal.data.location" required placeholder="VD: Line D4-01, Line D6-03, Khu vực FC..." class="w-full border-2 border-sky-400 rounded-lg p-2 font-semibold" />
+          <div class="flex flex-wrap gap-1 mt-1.5">
+            <template x-for="preset in locationPresets" :key="preset">
+              <button type="button" @click="usageModal.data.location = preset" class="px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold" x-text="preset"></button>
+            </template>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Ghi chú (tùy chọn)</label>
+          <input type="text" x-model="usageModal.data.note" placeholder="VD: Kiểm tra đầu chuyền, đo lực..." class="w-full border rounded-lg p-2" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t">
+          <button type="button" @click="usageModal.open=false" class="px-4 py-1.5 border rounded-lg">Hủy</button>
+          <button type="submit" :disabled="loading" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg" x-text="loading ? 'Đang lưu...' : (usageModal.mode === 'transfer' ? 'Xác Nhận Đổi Vị Trí' : 'Xác Nhận Lấy Ra Chuyền')"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL MASTER SỬA LỊCH SỬ VỊ TRÍ -->
+  <div x-show="editUsageModal.open" class="fixed inset-0 bg-black/75 z-[56] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base text-amber-800">✏️ Master Sửa Bản Ghi Vị Trí: <span x-text="editUsageModal.data.equipment_code"></span></h3>
+        <button @click="editUsageModal.open=false" class="text-2xl font-bold">&times;</button>
+      </div>
+      <form @submit.prevent="submitEditUsage" class="grid grid-cols-2 gap-2.5 text-xs">
+        <div>
+          <label class="font-semibold block mb-0.5">Người sử dụng</label>
+          <select x-model="editUsageModal.data.user_name" required class="w-full border rounded p-1.5 bg-white">
+            <option :value="editUsageModal.data.user_name" x-text="editUsageModal.data.user_name"></option>
+            <template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template>
+          </select>
+        </div>
+        <div><label class="font-semibold block mb-0.5">Vị trí / Chuyền</label><input type="text" x-model="editUsageModal.data.location" required class="w-full border rounded p-1.5" /></div>
+        <div><label class="font-semibold block mb-0.5">Ngày lấy</label><input type="date" x-model="editUsageModal.data.checkout_date" required class="w-full border rounded p-1.5" /></div>
+        <div><label class="font-semibold block mb-0.5">Giờ lấy</label><input type="text" x-model="editUsageModal.data.checkout_time" placeholder="HH:mm" class="w-full border rounded p-1.5" /></div>
+        <div class="col-span-2">
+          <label class="font-semibold block mb-0.5">Trạng thái</label>
+          <select x-model="editUsageModal.data.status" class="w-full border rounded p-1.5">
+            <option value="Đang sử dụng ngoài chuyền">Đang sử dụng ngoài chuyền</option>
+            <option value="Đã trả về phòng IPQC">Đã trả về phòng IPQC</option>
+            <option value="Đã chuyển vị trí">Đã chuyển vị trí</option>
+          </select>
+        </div>
+        <div class="col-span-2"><label class="font-semibold block mb-0.5">Ghi chú</label><input type="text" x-model="editUsageModal.data.note" class="w-full border rounded p-1.5" /></div>
+        <div class="col-span-2 flex justify-end gap-2 pt-2 border-t">
+          <button type="button" @click="editUsageModal.open=false" class="px-4 py-1.5 border rounded">Hủy</button>
+          <button type="submit" :disabled="loading" class="px-4 py-1.5 bg-amber-600 text-white font-bold rounded">Lưu Thay Đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL HƯỚNG DẪN SỬ DỤNG -->
   <div x-show="guideOpen" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-5 md:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-xs md:text-sm text-slate-700">
@@ -1381,7 +3580,8 @@
       <div class="space-y-3">
         <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1"><h4 class="font-bold text-blue-900">1. Đăng nhập & Chọn tên người sử dụng</h4><p>Đăng nhập bằng tài khoản IPQC ca làm việc, chọn đúng tên của bạn trong danh sách Techs rồi bấm <strong>Xác Nhận & Vào App</strong>.</p></div>
         <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1"><h4 class="font-bold text-emerald-900">2. Thực hiện PM (Đúng hạn / Làm bù / Đang cho mượn)</h4><p>Vào tab <strong>1. Master</strong> bấm <strong>Daily / Weekly / Quarterly</strong>. Nếu thiết bị đang cho bộ phận khác mượn (đã có phiếu trên Sổ Mượn/Trả), tích vào mục <strong>📦 Thiết bị đang cho mượn</strong> để xác nhận không cần PM.</p></div>
-        <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1"><h4 class="font-bold text-amber-900">3. Mượn / Trả thiết bị</h4><p>Chọn thiết bị, nhập thông tin người mượn, chụp ảnh lúc giao. Người mượn có thể <strong>✍️ Ký tay</strong> trực tiếp trên màn hình hoặc chọn <strong>✅ Xác nhận Mã NV</strong> để xác nhận nhanh.</p></div>
+        <div class="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-1"><h4 class="font-bold text-sky-900">3. Khai báo lấy thiết bị ra chuyền & Trả về phòng IPQC</h4><p>Khi lấy thiết bị khỏi phòng IPQC mang ra chuyền sử dụng, vào tab <strong>📍 Vị Trí / Ra Chuyền</strong> (hoặc bấm <strong>📍 Lấy ra</strong> ở danh sách Master) để khai báo <strong>Tên người sử dụng</strong> và <strong>Chuyền/Vị trí</strong>. Dùng xong bấm <strong>🏠 Trả Về Phòng</strong> để cập nhật trạng thái về phòng IPQC.</p></div>
+        <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1"><h4 class="font-bold text-amber-900">4. Mượn / Trả thiết bị (Bộ phận khác)</h4><p>Chọn thiết bị, nhập thông tin người mượn, chụp ảnh trực tiếp lúc giao. Người mượn có thể <strong>✍️ Ký tay</strong> trực tiếp trên màn hình hoặc chọn <strong>✅ Xác nhận Mã NV</strong> để xác nhận nhanh.</p></div>
       </div>
       <div class="flex justify-end pt-2 border-t"><button type="button" @click="guideOpen=false" class="px-5 py-2 bg-blue-700 text-white rounded-lg font-bold text-xs">Đã Hiểu & Đóng</button></div>
     </div>
@@ -1402,7 +3602,12 @@
         viewMode: window.innerWidth < 768 ? 'mobile' : 'desktop',
         auth: { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' },
         loginForm: { username: '', password: '' }, loginError: '', tempTech: '', previewImg: '', guideOpen: false,
-        tab: 'overview', search: '', pmFilter: 'all', loading: false, chartRange: 14, techChartRange: 14, leaderHidden: {},
+        tab: 'overview', search: '', pmFilter: 'all', locFilter: 'all', loading: false, chartRange: 14, techChartRange: 14, leaderHidden: {},
+        locationPresets: ['Line D4-', 'Line D6-', 'Khu vực FC', 'Khu vực CPT', 'Khu vực Rework', 'Khu vực FAI', 'Phòng Lab'],
+        usageLogs: [], usageActiveSearch: '', usageHistoryFilter: { search: '', status: 'all' },
+        usageForm: { equipment_code: '', user_name: '', location: '', note: '' },
+        usageModal: { open: false, mode: 'checkout', data: { usage_id: '', equipment_code: '', equipment_name: '', user_name: '', location: '', note: '' } },
+        editUsageModal: { open: false, data: { usage_id: '', equipment_code: '', user_name: '', location: '', checkout_date: '', checkout_shift: 'Day', checkout_time: '', status: 'Đang sử dụng ngoài chuyền', note: '' } },
         newPmTab: 'Daily', editPmTab: 'Daily',
         historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' },
         meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', isCurrentShiftOff: false, weekRange: '', allQuarterlyDone: false },
@@ -1438,6 +3643,7 @@
           this.templates = data.templates || [];
           this.pendingEquipments = data.pendingEquipments || [];
           this.loans = data.loans || [];
+          this.usageLogs = data.usageLogs || [];
           this.history = data.history || [];
           if (this.tab === 'overview') this.$nextTick(() => this.renderCharts());
         },
@@ -1455,9 +3661,11 @@
             if (this.auth.role === 'user' && this.auth.selectedTech) {
               this.loanForm.loan_confirmer = this.auth.selectedTech;
               this.newEq.registrator = this.auth.selectedTech;
+              this.usageForm.user_name = this.auth.selectedTech;
             } else if (this.auth.role === 'master') {
               this.loanForm.loan_confirmer = this.auth.displayName;
               this.newEq.registrator = this.auth.displayName;
+              this.usageForm.user_name = this.auth.displayName;
             }
           }
           this.refresh();
@@ -1468,7 +3676,7 @@
 
           // TỰ ĐỘNG CẬP NHẬT DỮ LIỆU MỖI 1 PHÚT (60 GIÂY)
           setInterval(() => {
-            const anyModalOpen = this.modal.open || this.editModal.open || this.editPmModal.open || this.leaderActionModal.open || this.returnModal.open || this.editLoanModal.open;
+            const anyModalOpen = this.modal.open || this.editModal.open || this.editPmModal.open || this.leaderActionModal.open || this.returnModal.open || this.editLoanModal.open || this.usageModal.open || this.editUsageModal.open;
             if (this.auth.loggedIn && !this.loading && !anyModalOpen) {
               this.refresh();
             }
@@ -1969,7 +4177,7 @@
             this.techs = data.techs || [];
             this.auth = { loggedIn: true, username: data.username, role: data.role, displayName: data.displayName, selectedTech: data.role === 'master' ? data.displayName : '' };
             localStorage.setItem('ipqc_eq_auth', JSON.stringify(this.auth));
-            if (data.role === 'master') { this.loanForm.loan_confirmer = data.displayName; this.newEq.registrator = data.displayName; }
+            if (data.role === 'master') { this.loanForm.loan_confirmer = data.displayName; this.newEq.registrator = data.displayName; this.usageForm.user_name = data.displayName; }
             this.refresh();
           } finally { this.loading = false; }
         },
@@ -1977,7 +4185,7 @@
           if (!this.tempTech) return alert("Vui lòng chọn tên!");
           this.auth.selectedTech = this.tempTech;
           localStorage.setItem('ipqc_eq_auth', JSON.stringify(this.auth));
-          this.loanForm.loan_confirmer = this.tempTech; this.newEq.registrator = this.tempTech;
+          this.loanForm.loan_confirmer = this.tempTech; this.newEq.registrator = this.tempTech; this.usageForm.user_name = this.tempTech;
         },
         logout() { localStorage.removeItem('ipqc_eq_auth'); this.auth = { loggedIn: false, username: '', role: '', displayName: '', selectedTech: '' }; this.tab = 'overview'; },
         async refresh() {
@@ -1996,6 +4204,37 @@
         get pendingWeeklyCount() { return this.equipments.filter(e => e.pending_weekly).length; },
         get pendingQuarterlyCount() { return this.equipments.filter(e => e.pending_quarterly).length; },
         get activeLoanCount() { return this.equipments.filter(e => e.is_loaned).length; },
+        get activeUsageCount() { return this.equipments.filter(e => !e.is_loaned && e.is_in_use).length; },
+        get inRoomCount() { return this.equipments.filter(e => !e.is_loaned && !e.is_in_use).length; },
+        get availableInRoomEquipments() {
+          return this.equipments
+            .filter(e => !e.is_loaned && !e.is_in_use)
+            .sort((a, b) => String(a.Equipment_Code || '').localeCompare(String(b.Equipment_Code || ''), undefined, { numeric: true, sensitivity: 'base' }));
+        },
+        get activeUsagesFiltered() {
+          const kw = String(this.usageActiveSearch || '').trim().toLowerCase();
+          return this.usageLogs.filter(u => {
+            if (String(u.Status || '').trim() !== 'Đang sử dụng ngoài chuyền') return false;
+            if (!kw) return true;
+            const hay = `${u.Equipment_Code || ''} ${u.Equipment_Name || ''} ${u.User_Name || ''} ${u.Location || ''} ${u.Note || ''}`.toLowerCase();
+            return hay.includes(kw);
+          });
+        },
+        get filteredUsageLogs() {
+          const kw = String(this.usageHistoryFilter.search || '').trim().toLowerCase();
+          const st = this.usageHistoryFilter.status;
+          return this.usageLogs.filter(u => {
+            const uSt = String(u.Status || '').trim();
+            if (st === 'active' && uSt !== 'Đang sử dụng ngoài chuyền') return false;
+            if (st === 'returned' && uSt !== 'Đã trả về phòng IPQC') return false;
+            if (st === 'transferred' && uSt !== 'Đã chuyển vị trí') return false;
+            if (kw) {
+              const hay = `${u.Equipment_Code || ''} ${u.Equipment_Name || ''} ${u.User_Name || ''} ${u.Location || ''} ${u.Returned_By || ''} ${u.Note || ''}`.toLowerCase();
+              if (!hay.includes(kw)) return false;
+            }
+            return true;
+          });
+        },
 
         // BỘ LỌC LỊCH SỬ PM
         get filteredHistory() {
@@ -2303,8 +4542,12 @@
         get filteredEquipments() {
           return this.equipments
             .filter(e => {
-              const m = (e.Equipment_Code + ' ' + e.Equipment_Name + ' ' + (e.Asset_No || '') + ' ' + (e.Receiver || '') + ' ' + (e.Note || '')).toLowerCase().includes(this.search.toLowerCase());
+              const locTxt = (e.usage_info?.Location || '') + ' ' + (e.usage_info?.User_Name || '') + ' ' + (e.loan_info?.Borrower_Name || '') + ' ' + (e.loan_info?.Borrower_Dept || '');
+              const m = (e.Equipment_Code + ' ' + e.Equipment_Name + ' ' + (e.Asset_No || '') + ' ' + (e.Receiver || '') + ' ' + (e.Note || '') + ' ' + locTxt).toLowerCase().includes(this.search.toLowerCase());
               if (!m) return false;
+              if (this.locFilter === 'room' && (e.is_loaned || e.is_in_use)) return false;
+              if (this.locFilter === 'line' && (!e.is_in_use || e.is_loaned)) return false;
+              if (this.locFilter === 'loan' && !e.is_loaned) return false;
               if (this.pmFilter === 'Daily') return e.pending_daily;
               if (this.pmFilter === 'Weekly') return e.pending_weekly;
               if (this.pmFilter === 'Quarterly') return e.pending_quarterly;
@@ -2414,6 +4657,149 @@
             this.modal.open = false; this.modal.images = [];
             this.refresh();
             alert(skipLoan ? "Đã xác nhận bỏ qua PM (Thiết bị đang cho mượn)!" : "Đã lưu kết quả PM!");
+          } finally { this.loading = false; }
+        },
+        openCheckoutModal(eq, mode = 'checkout') {
+          this.usageModal = {
+            open: true,
+            mode,
+            data: {
+              usage_id: eq.usage_info?.Usage_ID || '',
+              equipment_code: eq.Equipment_Code,
+              equipment_name: eq.Equipment_Name,
+              user_name: this.activeOperator || '',
+              location: '',
+              note: ''
+            }
+          };
+        },
+        openTransferModal(u) {
+          this.usageModal = {
+            open: true,
+            mode: 'transfer',
+            data: {
+              usage_id: u.Usage_ID,
+              equipment_code: u.Equipment_Code,
+              equipment_name: u.Equipment_Name,
+              user_name: this.activeOperator || u.User_Name || '',
+              location: u.Location || '',
+              note: ''
+            }
+          };
+        },
+        async submitCheckoutForm() {
+          if (!this.usageForm.equipment_code) return alert("Vui lòng chọn thiết bị!");
+          if (!this.usageForm.user_name) return alert("Vui lòng chọn tên nhân viên sử dụng!");
+          if (!String(this.usageForm.location || '').trim()) return alert("Vui lòng nhập vị trí / chuyền sử dụng!");
+          this.loading = true;
+          try {
+            const eq = this.equipments.find(e => e.Equipment_Code === this.usageForm.equipment_code);
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'CHECKOUT_EQUIPMENT',
+                equipment_code: this.usageForm.equipment_code,
+                equipment_name: eq ? eq.Equipment_Name : '',
+                user_name: this.usageForm.user_name,
+                location: this.usageForm.location.trim(),
+                note: this.usageForm.note.trim()
+              })
+            })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
+            this.usageForm.equipment_code = '';
+            this.usageForm.location = '';
+            this.usageForm.note = '';
+            await this.refresh();
+            alert("Đã khai báo lấy thiết bị ra chuyền thành công!");
+          } finally { this.loading = false; }
+        },
+        async submitUsageModal() {
+          const d = this.usageModal.data;
+          if (!d.user_name) return alert("Vui lòng chọn nhân viên sử dụng!");
+          if (!String(d.location || '').trim()) return alert("Vui lòng nhập vị trí / chuyền sử dụng!");
+          this.loading = true;
+          try {
+            const act = this.usageModal.mode === 'transfer' ? 'TRANSFER_EQUIPMENT' : 'CHECKOUT_EQUIPMENT';
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: act,
+                usage_id: d.usage_id,
+                equipment_code: d.equipment_code,
+                equipment_name: d.equipment_name,
+                user_name: d.user_name,
+                location: d.location.trim(),
+                note: String(d.note || '').trim(),
+                operator: this.activeOperator
+              })
+            })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
+            this.usageModal.open = false;
+            await this.refresh();
+            alert(act === 'TRANSFER_EQUIPMENT' ? "Đã cập nhật chuyển vị trí / người giữ!" : "Đã khai báo lấy thiết bị ra chuyền!");
+          } finally { this.loading = false; }
+        },
+        async confirmReturnToRoom(u) {
+          if (!confirm(`Xác nhận đã TRẢ thiết bị ${u.Equipment_Code} (từ ${u.Location} - ${u.User_Name}) về phòng IPQC?`)) return;
+          this.loading = true;
+          try {
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'RETURN_TO_ROOM',
+                usage_id: u.Usage_ID,
+                equipment_code: u.Equipment_Code,
+                returned_by: this.activeOperator
+              })
+            })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
+            await this.refresh();
+            alert(`Thiết bị ${u.Equipment_Code} đã được trả về phòng IPQC!`);
+          } finally { this.loading = false; }
+        },
+        async quickReturnToRoom(eq) {
+          if (!eq.usage_info) return;
+          await this.confirmReturnToRoom(eq.usage_info);
+        },
+        openEditUsage(u) {
+          this.editUsageModal = {
+            open: true,
+            data: {
+              usage_id: u.Usage_ID,
+              equipment_code: u.Equipment_Code,
+              user_name: u.User_Name || '',
+              location: u.Location || '',
+              checkout_date: this.formatDate(u.CheckOut_Date),
+              checkout_shift: u.CheckOut_Shift || 'Day',
+              checkout_time: u.CheckOut_Time || '',
+              status: u.Status || 'Đang sử dụng ngoài chuyền',
+              note: u.Note || ''
+            }
+          };
+        },
+        async submitEditUsage() {
+          this.loading = true;
+          try {
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'UPDATE_USAGE_LOG', role: this.auth.role, ...this.editUsageModal.data })
+            })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
+            this.editUsageModal.open = false;
+            await this.refresh();
+            alert("Đã cập nhật bản ghi vị trí!");
+          } finally { this.loading = false; }
+        },
+        async deleteUsage(u) {
+          if (!confirm(`XÓA bản ghi vị trí của ${u.Equipment_Code} (${u.Location} - ${u.User_Name})?`)) return;
+          this.loading = true;
+          try {
+            const data = await (await fetch(API_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'DELETE_USAGE_LOG', role: this.auth.role, usage_id: u.Usage_ID })
+            })).json();
+            if (!data.success) return alert("Lỗi: " + (data.error || data.message));
+            await this.refresh();
           } finally { this.loading = false; }
         },
         async submitBorrow() {
