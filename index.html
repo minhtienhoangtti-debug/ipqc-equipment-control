@@ -98,7 +98,7 @@
           <div class="text-[11px] text-red-700 mt-0.5">
             Leader Ngày: <strong x-text="pmSettings.day_leader || '(Chưa cài)'"></strong> |
             Leader Đêm: <strong x-text="pmSettings.night_leader || '(Chưa cài)'"></strong> |
-            PM Tuần: <strong x-text="pmSettings.weekly_assigned_shift === 'Day' ? 'Ca Ngày' : 'Ca Đêm'"></strong>
+            PM Tuần: <strong x-text="(pmSettings.weekly_assigned_shift === 'Day' ? 'Ca Ngày' : 'Ca Đêm') + (activeWeeklyLeader ? ' (' + activeWeeklyLeader + ')' : '')"></strong>
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
@@ -171,7 +171,7 @@
 
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-indigo-900 uppercase">2. PM Weekly (Giao Ca <span x-text="pmSettings.weekly_assigned_shift"></span>)</span>
+              <span class="text-xs font-bold text-indigo-900 uppercase">2. PM Weekly (Ca <span x-text="pmSettings.weekly_assigned_shift"></span><span x-show="activeWeeklyLeader" x-text="' • ' + activeWeeklyLeader"></span>)</span>
               <span class="text-sm font-extrabold text-indigo-700" x-text="stats.weeklyPct + '%'"></span>
             </div>
             <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-indigo-600 h-3 rounded-full" :style="'width:' + stats.weeklyPct + '%'"></div></div>
@@ -183,7 +183,7 @@
 
           <div class="bg-white p-4 rounded-xl shadow space-y-2">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-purple-900 uppercase">3. PM Quarterly (Ca <span x-text="pmSettings.quarterly_assigned_shift"></span>)</span>
+              <span class="text-xs font-bold text-purple-900 uppercase">3. PM Quarterly <span x-show="pmSettings.quarterly_leader" class="normal-case font-semibold text-purple-700" x-text="'(' + pmSettings.quarterly_leader + (pmSettings.quarterly_start_date ? ' • ' + pmSettings.quarterly_start_date : '') + ')'"></span></span>
               <span class="text-sm font-extrabold text-purple-700" x-text="stats.quarterlyPct + '%'"></span>
             </div>
             <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-purple-600 h-3 rounded-full" :style="'width:' + stats.quarterlyPct + '%'"></div></div>
@@ -1129,50 +1129,127 @@
       <section x-show="tab==='settings' && auth.role==='master'" class="max-w-3xl mx-auto space-y-4">
         <div class="bg-white p-5 rounded-xl shadow space-y-4">
           <h2 class="font-bold text-lg text-blue-900">⚙️ Cài Đặt Leader PM & Lịch Email Cảnh Báo</h2>
-          <form @submit.prevent="savePmSettings" class="space-y-3 text-sm">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div class="p-3 bg-amber-50 border rounded-xl">
-                <label class="block text-xs font-bold mb-1">☀️ Leader Ca Ngày</label>
-                <select x-model="pmSettings.day_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
+          <form @submit.prevent="savePmSettings" class="space-y-4 text-sm">
+            <!-- 1. CÀI ĐẶT PM DAILY (TÁCH RÕ TUẦN HIỆN TẠI & TUẦN TIẾP THEO) -->
+            <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <div class="text-xs font-extrabold text-blue-950">☀️🌙 1. Cài Đặt PM Daily (Leader Ca Ngày & Ca Đêm)</div>
+
+              <!-- Phần 1: Tuần hiện tại -->
+              <div class="p-3 bg-white border border-blue-200 rounded-xl space-y-2">
+                <div class="text-xs font-bold text-blue-900">
+                  Phần 1: Tuần HIỆN TẠI <span class="text-blue-700 font-extrabold" x-text="'(' + (meta.weekRange || '...') + ')'"></span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="p-2.5 bg-amber-50 border border-amber-200 rounded-lg">
+                    <label class="block text-xs font-bold text-amber-900 mb-1">☀️ Leader Ca Ngày</label>
+                    <select x-model="pmSettings.day_leader" required class="w-full border rounded p-2 bg-white font-semibold"><option value="">-- Chọn Leader Ca Ngày --</option><template x-for="t in techs" :key="'cd-' + t"><option :value="t" x-text="t"></option></template></select>
+                  </div>
+                  <div class="p-2.5 bg-indigo-50 border border-indigo-200 rounded-lg">
+                    <label class="block text-xs font-bold text-indigo-900 mb-1">🌙 Leader Ca Đêm</label>
+                    <select x-model="pmSettings.night_leader" required class="w-full border rounded p-2 bg-white font-semibold"><option value="">-- Chọn Leader Ca Đêm --</option><template x-for="t in techs" :key="'cn-' + t"><option :value="t" x-text="t"></option></template></select>
+                  </div>
+                </div>
               </div>
-              <div class="p-3 bg-indigo-50 border rounded-xl">
-                <label class="block text-xs font-bold mb-1">🌙 Leader Ca Đêm</label>
-                <select x-model="pmSettings.night_leader" required class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select>
+
+              <!-- Phần 2: Tuần tiếp theo (Setup vào thứ 6) -->
+              <div class="p-3 bg-emerald-50/60 border-2 border-emerald-300 rounded-xl space-y-2">
+                <div class="text-xs font-bold text-emerald-900">
+                  Phần 2: Tuần TIẾP THEO (Setup vào thứ 6) <span class="text-emerald-700 font-extrabold" x-text="'(' + (nextWeekRangeDisplay || '...') + ')'"></span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="p-2.5 bg-amber-50/90 border border-amber-200 rounded-lg">
+                    <label class="block text-xs font-bold text-amber-900 mb-1">☀️ Leader Ca Ngày (Tuần tiếp theo)</label>
+                    <select x-model="pmSettings.next_day_leader" class="w-full border rounded p-2 bg-white font-semibold">
+                      <option value="">-- Giữ nguyên như tuần hiện tại --</option>
+                      <template x-for="t in techs" :key="'nd-' + t"><option :value="t" x-text="t"></option></template>
+                    </select>
+                  </div>
+                  <div class="p-2.5 bg-indigo-50/90 border border-indigo-200 rounded-lg">
+                    <label class="block text-xs font-bold text-indigo-900 mb-1">🌙 Leader Ca Đêm (Tuần tiếp theo)</label>
+                    <select x-model="pmSettings.next_night_leader" class="w-full border rounded p-2 bg-white font-semibold">
+                      <option value="">-- Giữ nguyên như tuần hiện tại --</option>
+                      <template x-for="t in techs" :key="'nn-' + t"><option :value="t" x-text="t"></option></template>
+                    </select>
+                  </div>
+                </div>
+                <p class="text-[10px] text-emerald-800">Tự động chuyển thành Leader tuần hiện tại vào 07:10 sáng Chủ Nhật (sau khi hoàn tất báo cáo tuần cũ).</p>
               </div>
             </div>
 
-            <!-- TÁCH RIÊNG PM TUẦN HIỆN TẠI & TUẦN KẾ TIẾP (SETUP VÀO THỨ 6) -->
+            <!-- 2. CÀI ĐẶT PM TUẦN (GIỮ NGUYÊN FORMAT + THÊM CHỌN LEADER ĐỂ GỬI MAIL ĐÚNG NGƯỜI) -->
             <div class="p-3.5 bg-blue-50 border border-blue-200 rounded-xl space-y-2.5">
-              <div class="text-xs font-bold text-blue-900">📅 Cài Đặt PM Tuần (07:00 Chủ Nhật → 07:00 Chủ Nhật kế tiếp)</div>
+              <div class="text-xs font-extrabold text-blue-900">📅 2. Cài Đặt PM Tuần (07:00 Chủ Nhật → 07:00 Chủ Nhật kế tiếp)</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="p-3 bg-white border border-blue-200 rounded-xl space-y-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Ca phụ trách PM Tuần HIỆN TẠI <span class="text-blue-700" x-text="'(' + (meta.weekRange || '...') + ')'"></span></label>
+                    <select x-model="pmSettings.weekly_assigned_shift" @change="onWeeklyShiftChange('current')" class="w-full border rounded p-2 bg-white font-semibold">
+                      <option value="Day">☀️ Ca Ngày (Day)</option>
+                      <option value="Night">🌙 Ca Đêm (Night)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-blue-900 mb-1">👤 Leader nhận mail PM Tuần hiện tại</label>
+                    <select x-model="pmSettings.weekly_leader" class="w-full border border-blue-300 rounded p-2 bg-blue-50/40 font-semibold">
+                      <option value="">-- Tự động theo Ca hiện tại --</option>
+                      <template x-for="t in techs" :key="'wl-' + t"><option :value="t" x-text="t"></option></template>
+                    </select>
+                  </div>
+                  <p class="text-[10px] text-slate-500">Mail báo cáo sáng CN (07:10) sẽ gửi đúng cho Leader này.</p>
+                </div>
+
+                <div class="p-3 bg-white border-2 border-emerald-400 rounded-xl space-y-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-800 mb-1">2. Ca phụ trách PM Tuần KẾ TIẾP (Setup vào thứ 6) <span class="text-emerald-700" x-text="'(' + (nextWeekRangeDisplay || '...') + ')'"></span></label>
+                    <select x-model="pmSettings.next_weekly_assigned_shift" @change="onWeeklyShiftChange('next')" class="w-full border-2 border-emerald-400 rounded p-2 bg-white font-semibold">
+                      <option value="">-- Giữ nguyên như tuần hiện tại --</option>
+                      <option value="Day">☀️ Ca Ngày (Day)</option>
+                      <option value="Night">🌙 Ca Đêm (Night)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-900 mb-1">👤 Leader nhận mail PM Tuần kế tiếp</label>
+                    <select x-model="pmSettings.next_weekly_leader" class="w-full border border-emerald-400 rounded p-2 bg-emerald-50/40 font-semibold">
+                      <option value="">-- Tự động theo Ca tuần tiếp theo --</option>
+                      <template x-for="t in techs" :key="'nwl-' + t"><option :value="t" x-text="t"></option></template>
+                    </select>
+                  </div>
+                  <p class="text-[10px] text-emerald-700">Sáng CN (07:10) gửi mail lịch tuần mới cho Leader này và tự động chuyển thành Tuần hiện tại.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. CÀI ĐẶT PM QUÝ (BỎ CA PM, CHỈ CHỌN LEADER & NGÀY — GIỮ HIỂN THỊ NGÀY ĐÃ LƯU) -->
+            <div class="p-3.5 bg-purple-50 border border-purple-200 rounded-xl space-y-2.5">
+              <div class="text-xs font-extrabold text-purple-900">🗓️ 3. Cài Đặt PM Quý (Hoàn thành toàn bộ trong 1 tuần — gửi mail nhắc trước 1 tuần)</div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Ca phụ trách PM Tuần HIỆN TẠI <span class="text-blue-700" x-text="'(' + meta.weekRange + ')'"></span></label>
-                  <select x-model="pmSettings.weekly_assigned_shift" class="w-full border rounded p-2 bg-white font-semibold">
-                    <option value="Day">☀️ Ca Ngày (Day)</option>
-                    <option value="Night">🌙 Ca Đêm (Night)</option>
+                  <label class="block text-[11px] font-bold text-purple-900 mb-1">👤 Leader PM Quý</label>
+                  <select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white font-semibold">
+                    <option value="">-- Chọn Leader --</option>
+                    <template x-for="t in techs" :key="'ql-' + t"><option :value="t" x-text="t"></option></template>
                   </select>
-                  <p class="text-[10px] text-slate-500 mt-1">Mail báo cáo sáng CN (07:10) sẽ gửi đúng cho Leader của ca này.</p>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-emerald-800 mb-1">2. Ca phụ trách PM Tuần KẾ TIẾP (Setup vào thứ 6)</label>
-                  <select x-model="pmSettings.next_weekly_assigned_shift" class="w-full border-2 border-emerald-400 rounded p-2 bg-white font-semibold">
-                    <option value="">-- Giữ nguyên như tuần hiện tại --</option>
-                    <option value="Day">☀️ Ca Ngày (Day)</option>
-                    <option value="Night">🌙 Ca Đêm (Night)</option>
-                  </select>
-                  <p class="text-[10px] text-emerald-700 mt-1">Sáng CN (07:10) gửi mail lịch tuần mới cho Leader này và tự động chuyển thành Tuần hiện tại.</p>
+                  <label class="block text-[11px] font-bold text-purple-900 mb-1">📅 Chủ Nhật bắt đầu PM Quý</label>
+                  <input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white font-semibold" />
                 </div>
+              </div>
+              <div class="p-2.5 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2"
+                   :class="pmSettings.quarterly_start_date ? 'bg-white border-purple-300 text-purple-950' : 'bg-purple-100/40 border-purple-200 text-purple-700 italic'">
+                <template x-if="pmSettings.quarterly_start_date">
+                  <div>
+                    ✅ <strong>Lịch PM Quý đang lưu:</strong>
+                    <strong class="text-purple-800" x-text="pmSettings.quarterly_start_date + ' 07:00 → ' + quarterlyEndDate + ' 07:00'"></strong>
+                    (1 tuần) • Leader: <strong class="text-blue-900" x-text="pmSettings.quarterly_leader || '(Chưa chọn)'"></strong>
+                  </div>
+                </template>
+                <template x-if="!pmSettings.quarterly_start_date">
+                  <div>Chưa cài đặt ngày Chủ Nhật bắt đầu PM Quý.</div>
+                </template>
               </div>
             </div>
 
-            <div class="p-3.5 bg-purple-50 border border-purple-200 rounded-xl space-y-2.5">
-              <label class="block text-xs font-bold text-purple-900">🗓️ Cài Đặt PM Quý (Hoàn thành toàn bộ trong 1 tuần — gửi mail nhắc trước 1 tuần)</label>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                <div><label class="block text-[11px] font-semibold mb-0.5">Leader PM Quý</label><select x-model="pmSettings.quarterly_leader" class="w-full border rounded p-2 bg-white"><option value="">-- Chọn --</option><template x-for="t in techs" :key="t"><option :value="t" x-text="t"></option></template></select></div>
-                <div><label class="block text-[11px] font-semibold mb-0.5">Ca phụ trách</label><select x-model="pmSettings.quarterly_assigned_shift" class="w-full border rounded p-2 bg-white"><option value="Day">Ca Ngày</option><option value="Night">Ca Đêm</option></select></div>
-                <div><label class="block text-[11px] font-semibold mb-0.5">Chủ Nhật bắt đầu PM Quý</label><input type="date" x-model="pmSettings.quarterly_start_date" class="w-full border rounded p-2 bg-white" /></div>
-              </div>
-            </div>
             <button type="submit" :disabled="loading" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">💾 Lưu Cài Đặt Leader & Lịch PM</button>
           </form>
         </div>
@@ -1697,8 +1774,8 @@
         editUsageModal: { open: false, data: { usage_id: '', equipment_code: '', user_name: '', location: '', checkout_date: '', checkout_shift: 'Day', checkout_time: '', status: 'Đang sử dụng ngoài chuyền', note: '' } },
         newPmTab: 'Daily', editPmTab: 'Daily',
         historyFilter: { search: '', result: 'all', issueStatus: 'all', date: '', pmType: 'all', shift: 'all', leader: 'all' },
-        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', isCurrentShiftOff: false, weekRange: '', allQuarterlyDone: false },
-        pmSettings: { day_leader: '', night_leader: '', weekly_assigned_shift: 'Day', next_weekly_assigned_shift: '', quarterly_leader: '', quarterly_assigned_shift: 'Day', quarterly_start_date: '', off_shifts_list: [] },
+        meta: { today: '', shiftDate: '', appStartDate: '2026-12-07', appStartShift: 'Night', currentShift: 'Day', isCurrentShiftOff: false, weekRange: '', nextWeekRange: '', allQuarterlyDone: false },
+        pmSettings: { day_leader: '', night_leader: '', next_day_leader: '', next_night_leader: '', weekly_assigned_shift: 'Day', weekly_leader: '', next_weekly_assigned_shift: '', next_weekly_leader: '', quarterly_leader: '', quarterly_start_date: '', off_shifts_list: [] },
         offForm: { date: '', dayOff: false, nightOff: false, note: '' },
         techs: [], equipments: [], templates: [], pendingEquipments: [], loans: [], history: [],
         signCanvas: null, signCtx: null, signDrawing: false, signHasInk: false, signBound: false,
@@ -1724,7 +1801,14 @@
         applyDashboardData(data) {
           if (!data) return;
           this.meta = data.meta || this.meta;
-          if (data.pmSettings) this.pmSettings = { ...this.pmSettings, ...data.pmSettings, off_shifts_list: Array.isArray(data.pmSettings.off_shifts_list) ? data.pmSettings.off_shifts_list : [] };
+          if (data.pmSettings) {
+            this.pmSettings = {
+              ...this.pmSettings,
+              ...data.pmSettings,
+              quarterly_start_date: this.normalizeDateInput(data.pmSettings.quarterly_start_date),
+              off_shifts_list: Array.isArray(data.pmSettings.off_shifts_list) ? data.pmSettings.off_shifts_list : []
+            };
+          }
           if (data.techs && data.techs.length) this.techs = data.techs;
           this.equipments = data.equipments || [];
           this.templates = data.templates || [];
@@ -2192,12 +2276,67 @@
           if (mode === 'On-time') { this.modal.pm_date = this.meta.shiftDate || this.meta.today; this.modal.pm_shift = this.meta.currentShift; this.modal.late_reason = ''; }
         },
         formatDateTime(val) { if (!val) return '-'; const d = new Date(val); return isNaN(d.getTime()) ? String(val) : d.toLocaleString('vi-VN', { hour12: false }); },
+        normalizeDateInput(val) {
+          if (!val) return '';
+          const s = String(val).trim();
+          const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+          if (m) return m[1];
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) {
+            const vn = new Date(d.getTime() + 7 * 3600 * 1000);
+            return vn.toISOString().split('T')[0];
+          }
+          return '';
+        },
+        get nextWeekRangeDisplay() {
+          if (this.meta.nextWeekRange) return this.meta.nextWeekRange;
+          const parts = String(this.meta.weekRange || '').split('→');
+          if (parts.length === 2) {
+            const endDate = parts[1].trim().split(' ')[0];
+            const ms = Date.parse(endDate + 'T00:00:00Z');
+            if (!isNaN(ms)) {
+              const nextEnd = new Date(ms + 7 * 86400000).toISOString().split('T')[0];
+              return `${endDate} 07:00 → ${nextEnd} 07:00`;
+            }
+          }
+          return '';
+        },
+        get quarterlyEndDate() {
+          const s = this.normalizeDateInput(this.pmSettings.quarterly_start_date);
+          if (!s) return '';
+          const ms = Date.parse(s + 'T00:00:00Z');
+          return isNaN(ms) ? '' : new Date(ms + 7 * 86400000).toISOString().split('T')[0];
+        },
+        get activeWeeklyLeader() {
+          if (this.pmSettings.weekly_leader) return this.pmSettings.weekly_leader;
+          return this.pmSettings.weekly_assigned_shift === 'Night' ? this.pmSettings.night_leader : this.pmSettings.day_leader;
+        },
+        onWeeklyShiftChange(which) {
+          if (which === 'current') {
+            this.pmSettings.weekly_leader = this.pmSettings.weekly_assigned_shift === 'Night'
+              ? (this.pmSettings.night_leader || '')
+              : (this.pmSettings.day_leader || '');
+          } else {
+            const sh = this.pmSettings.next_weekly_assigned_shift;
+            if (!sh) {
+              this.pmSettings.next_weekly_leader = '';
+            } else {
+              this.pmSettings.next_weekly_leader = sh === 'Night'
+                ? (this.pmSettings.next_night_leader || this.pmSettings.night_leader || '')
+                : (this.pmSettings.next_day_leader || this.pmSettings.day_leader || '');
+            }
+          }
+        },
         async savePmSettings() {
           this.loading = true;
           try {
-            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SAVE_PM_SETTINGS', role: this.auth.role, ...this.pmSettings }) })).json();
+            const savedQDate = this.normalizeDateInput(this.pmSettings.quarterly_start_date);
+            this.pmSettings.quarterly_start_date = savedQDate;
+            const data = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'SAVE_PM_SETTINGS', role: this.auth.role, ...this.pmSettings, quarterly_start_date: savedQDate }) })).json();
             if (!data.success) return alert("Lỗi: " + (data.error || data.message));
-            await this.refresh(); alert("Đã lưu cài đặt Leader & Lịch PM!");
+            await this.refresh();
+            if (savedQDate && !this.pmSettings.quarterly_start_date) this.pmSettings.quarterly_start_date = savedQDate;
+            alert("Đã lưu cài đặt Leader & Lịch PM!");
           } finally { this.loading = false; }
         },
         getOffEntry(dateStr, shift) {
