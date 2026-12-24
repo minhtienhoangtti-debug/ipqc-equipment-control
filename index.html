@@ -1151,28 +1151,28 @@
                 </div>
               </div>
 
-              <!-- Phần 2: Tuần tiếp theo (Setup vào thứ 6) -->
+              <!-- Phần 2: Tuần tiếp theo (Master tự chọn thủ công, không set tự động) -->
               <div class="p-3 bg-emerald-50/60 border-2 border-emerald-300 rounded-xl space-y-2">
                 <div class="text-xs font-bold text-emerald-900">
-                  Phần 2: Tuần TIẾP THEO (Setup vào thứ 6) <span class="text-emerald-700 font-extrabold" x-text="'(' + (nextWeekRangeDisplay || '...') + ')'"></span>
+                  Phần 2: Tuần TIẾP THEO <span class="text-emerald-700 font-extrabold" x-text="'(' + (nextWeekRangeDisplay || '...') + ')'"></span>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div class="p-2.5 bg-amber-50/90 border border-amber-200 rounded-lg">
                     <label class="block text-xs font-bold text-amber-900 mb-1">☀️ Leader Ca Ngày (Tuần tiếp theo)</label>
                     <select x-model="pmSettings.next_day_leader" class="w-full border rounded p-2 bg-white font-semibold">
-                      <option value="">-- Giữ nguyên như tuần hiện tại --</option>
+                      <option value="">-- Chọn Leader Ca Ngày --</option>
                       <template x-for="t in techs" :key="'nd-' + t"><option :value="t" x-text="t"></option></template>
                     </select>
                   </div>
                   <div class="p-2.5 bg-indigo-50/90 border border-indigo-200 rounded-lg">
                     <label class="block text-xs font-bold text-indigo-900 mb-1">🌙 Leader Ca Đêm (Tuần tiếp theo)</label>
                     <select x-model="pmSettings.next_night_leader" class="w-full border rounded p-2 bg-white font-semibold">
-                      <option value="">-- Giữ nguyên như tuần hiện tại --</option>
+                      <option value="">-- Chọn Leader Ca Đêm --</option>
                       <template x-for="t in techs" :key="'nn-' + t"><option :value="t" x-text="t"></option></template>
                     </select>
                   </div>
                 </div>
-                <p class="text-[10px] text-emerald-800">Tự động chuyển thành Leader tuần hiện tại vào 07:10 sáng Chủ Nhật (sau khi hoàn tất báo cáo tuần cũ).</p>
+                <p class="text-[10px] text-emerald-800">Master tự chọn đúng Leader Ca Ngày & Ca Đêm cho tuần tiếp theo — hệ thống sẽ gửi mail đúng theo thông tin bạn đã setup.</p>
               </div>
             </div>
 
